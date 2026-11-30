@@ -63,6 +63,79 @@ async def _series(sid: str) -> list[tuple[str, float]]:
     return parse_leaf_html(r.text)
 
 
+def seasonal_change(series: list[tuple[str, float]], last_date: dt.date) -> float | None:
+    """Average change in the same week of the previous 5 years: what is 'normal'
+    for this time of year (stocks normally fall in summer driving season, rise in spring)."""
+    idx = {d: v for d, v in series}
+    dates = [dt.date.fromisoformat(d) for d, _ in series]
+    changes = []
+    for y in range(1, 6):
+        target = last_date.replace(year=last_date.year - y)
+        near = [d for d in dates if abs((d - target).days) <= 3]
+        if not near:
+            continue
+        d = near[0]
+        prev = d - dt.timedelta(days=7)
+        if prev.isoformat() in idx:
+            changes.append(idx[d.isoformat()] - idx[prev.isoformat()])
+    return round(statistics.mean(changes), 1) if len(changes) >= 3 else None
+
+
+# For stocks: a draw (fall) is usually bullish. For production a rise is bearish.
+BULLISH_WHEN_FALLS = {"crude", "cushing", "gasoline", "distillate"}
+
+
+def verdict(name: str, change: float | None, normal: float | None, unit: str) -> dict:
+    """Plain-language reading of one weekly number."""
+    if change is None:
+        return {}
+    if name in BULLISH_WHEN_FALLS:
+        m = change / 1000  # million barrels
+        word = "draw" if change < 0 else "build"
+        plain = f"Stocks {'fell' if change < 0 else 'rose'} {abs(m):.1f} million barrels (a {word})."
+        surprise = None
+        if normal is not None:
+            surprise = round((change - normal) / 1000, 2)
+            n = normal / 1000
+            plain += f" Normal for this week of the year is a {'draw' if n < 0 else 'build'} of {abs(n):.1f} million."
+        s = surprise if surprise is not None else m
+        if s <= -1.0:
+            bias, read = "bullish", "Less oil in storage than normal for the season: usually supports prices."
+        elif s >= 1.0:
+            bias, read = "bearish", "More oil in storage than normal for the season: usually weighs on prices."
+        else:
+            bias, read = "neutral", "About normal for the season: little effect on its own."
+        return {"plain": plain, "bias": bias, "reading": read, "vs_normal_m": surprise, "word": word}
+    if name == "production":
+        bias = "bearish" if change > 50 else "bullish" if change < -50 else "neutral"
+        return {"plain": f"US output {'rose' if change > 0 else 'fell'} {abs(change):.0f} thousand barrels a day.", "bias": bias,
+                "reading": "More US oil is bearish, less is bullish. Weekly output is partly an EIA estimate, so small changes are noise."}
+    if name == "refinery_util":
+        return {"plain": f"Refineries ran at {change:+.1f} points versus last week.", "bias": "neutral",
+                "reading": "Refineries buy crude to make fuel. High use (above ~90%) means strong crude demand; low use (maintenance in spring and autumn) means crude piles up."}
+    if name == "spr":
+        return {"plain": f"The government's emergency reserve changed by {change / 1000:+.1f} million barrels.", "bias": "neutral",
+                "reading": "The Strategic Petroleum Reserve is not in the headline number. Big releases add supply (bearish); refilling adds demand (bullish)."}
+    return {}
+
+
+def parse_api_headline(title: str) -> dict:
+    """Pull 'draw/build of X million barrels' out of an API headline, if it is there."""
+    t = title.lower()
+    m = re.search(r"(draw|build|decline|increase|rise|fall|drop|gain)\w*\s+(?:of\s+)?(?:about\s+)?([\d.]+)\s*(million|m\b|mb)", t) \
+        or re.search(r"([\d.]+)\s*(million|m)\s*(?:barrels?|bbl)?\s*(draw|build|decline|increase|rise|fall|drop|gain)", t)
+    if not m:
+        return {"api_change_m": None}
+    g = m.groups()
+    word, num = (g[0], g[1]) if g[0][0].isalpha() else (g[2], g[0])
+    try:
+        val = float(num)
+    except ValueError:
+        return {"api_change_m": None}
+    falls = word.startswith(("draw", "decline", "fall", "drop"))
+    return {"api_change_m": -val if falls else val}
+
+
 def summarise(series: list[tuple[str, float]]) -> dict:
     """Latest value, weekly change, and position versus the 5-year range for the same week."""
     if not series:
@@ -84,6 +157,7 @@ def summarise(series: list[tuple[str, float]]) -> dict:
     return {
         "date": last_d, "value": last_v,
         "change": round(last_v - prev_v, 1) if prev_v is not None else None,
+        "normal_change": seasonal_change(series, last_date),
         "five_year": five,
         "history": series[-260:],
     }
@@ -93,7 +167,9 @@ async def refresh_eia() -> None:
     out = {}
     for name, (sid, label, unit) in SERIES.items():
         s = await _series(sid)
-        out[name] = {"label": label, "unit": unit, "series_id": sid, **summarise(s)}
+        summ = summarise(s)
+        out[name] = {"label": label, "unit": unit, "series_id": sid, **summ,
+                     "verdict": verdict(name, summ.get("change"), summ.get("normal_change"), unit)}
     src = "EIA API" if env("EIA_API_KEY") else "EIA weekly history pages (no key needed)"
     store.put("eia", out, source=src, latency="weekly (Wed 10:30 US Eastern)")
 

@@ -15,6 +15,7 @@ import time
 import zipfile
 
 from ..classify import level_for_event
+from ..explain import explain_event
 from ..core import fetch, log, store
 from ..geo import nearest_asset
 
@@ -120,6 +121,8 @@ async def refresh_events() -> None:
     order = {"red": 0, "orange": 1, "green": 2}
     events.sort(key=lambda e: (order[e["level"]], -e["mentions"]))
     events = events[:600]
+    for e in events:
+        e["plain"] = explain_event(e["what"], e["near"], e["km"], e["level"])
     counts = {lvl: sum(1 for e in events if e["level"] == lvl) for lvl in order}
     store.put("events", {"events": events, "counts": counts, "as_of": m.group(1), "fetched": time.time()},
               source="GDELT 2.0 event files (violent events within 400 km of oil assets)", latency="15 min")

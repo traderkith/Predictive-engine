@@ -1,0 +1,157 @@
+"""The 'Now' page: what is happening, in plain words, and what it could
+mean for a trade.
+
+The trade lean counts simple signals that the books and the EIA/COT
+basics agree on. The weights are NOT backtested yet (that is phase 2),
+so the page says how many signals point each way instead of pretending
+to know the odds.
+"""
+from __future__ import annotations
+
+import time
+from collections import Counter
+
+from .core import store
+
+
+def _price() -> dict | None:
+    p = store.get("prices").data or {}
+    b, w = p.get("brent") or {}, p.get("wti") or {}
+    if not b.get("price"):
+        return None
+    live = "IG" in (b.get("feed") or "")
+    return {
+        "brent": b.get("price"), "brent_chg": b.get("change_pct"),
+        "wti": w.get("price"), "wti_chg": w.get("change_pct"),
+        "live": live, "delay_note": "Live" if live else "15 min delayed",
+        "time": b.get("time"),
+        "brent_series": [x[1] for x in (b.get("intraday") or [])[-96:]],
+    }
+
+
+def _stories(limit: int = 4) -> list[dict]:
+    """The biggest stories of the last 24 h: red first, most-reported first."""
+    news = (store.get("news").data or {}).get("items", [])
+    day = time.time() - 86400
+    recent = [n for n in news if n["level"] in ("red", "orange") and n.get("latest", n["time"]) >= day]
+    recent.sort(key=lambda n: (n["level"] != "red", -min(n.get("also", 1), 10), -n["time"]))
+    out = []
+    for n in recent[:limit]:
+        x = n.get("explain") or {}
+        out.append({"title": n["title"], "url": n["url"], "level": n["level"], "bias": n["bias"],
+                    "time": n.get("latest", n["time"]), "outlets": n.get("also", 1),
+                    "plain": x.get("plain", n["reason"]), "watch": x.get("watch", ""),
+                    "lesson": (x.get("lessons") or [None])[0]})
+    return out
+
+
+def signals() -> list[dict]:
+    """Each signal: name, which way it points (up/down/none), and why, in plain words."""
+    out = []
+    news = (store.get("news").data or {}).get("items", [])
+    day = time.time() - 86400
+    red = [n for n in news if n["level"] == "red" and n.get("latest", n["time"]) >= day]
+    if red:
+        bull = sum(1 for n in red if n["bias"] == "bullish")
+        bear = sum(1 for n in red if n["bias"] == "bearish")
+        topic = Counter(n["category"] for n in red).most_common(1)[0][0].lower()
+        if bull > 2 * max(bear, 1) - 1 and bull >= 2:
+            out.append({"name": "Big news", "points": "up", "why": f"{len(red)} big stories today, mostly {topic}. Stories like these usually push oil up."})
+        elif bear > bull and bear >= 2:
+            out.append({"name": "Big news", "points": "down", "why": f"{len(red)} big stories today, mostly pointing to more oil or weaker demand."})
+        else:
+            out.append({"name": "Big news", "points": "none", "why": "Big stories today point both ways."})
+    else:
+        out.append({"name": "Big news", "points": "none", "why": "No big oil news today."})
+
+    c = (store.get("curve").data or {}).get("brent")
+    if c:
+        if c["shape"] == "backwardation":
+            out.append({"name": "Supply right now", "points": "up",
+                        "why": f"Oil for delivery now costs ${abs(c['m1_m6']):.0f} more than oil in 6 months: buyers need oil now, supply is tight."})
+        else:
+            out.append({"name": "Supply right now", "points": "down",
+                        "why": f"Oil in 6 months costs ${abs(c['m1_m6']):.0f} more than oil now: there is plenty of oil today."})
+
+    eia = (store.get("eia").data or {}).get("crude")
+    if eia and eia.get("verdict"):
+        v = eia["verdict"]
+        out.append({"name": "US oil stocks", "points": {"bullish": "up", "bearish": "down"}.get(v["bias"], "none"),
+                    "why": f"{v['plain']} {v['reading']}"})
+
+    cot = (store.get("cot").data or {}).get("wti")
+    if cot and cot.get("percentile_3y") is not None:
+        pct = cot["percentile_3y"]
+        if pct <= 15:
+            out.append({"name": "Hedge fund bets", "points": "up",
+                        "why": "Very few bets on rising oil. Good news could make them rush to buy, so rallies can be sharp."})
+        elif pct >= 85:
+            out.append({"name": "Hedge fund bets", "points": "down",
+                        "why": "Crowded bets on rising oil. Bad news could make them rush to sell, so drops can be sharp."})
+        else:
+            out.append({"name": "Hedge fund bets", "points": "none", "why": "Normal range, no crowding."})
+
+    straits = store.get("straits").data or []
+    low = [s for s in straits if s.get("level") in ("red", "orange") and (s.get("change_pct") or 0) < 0]
+    if low:
+        s = low[0]
+        out.append({"name": "Tanker traffic", "points": "up",
+                    "why": f"Fewer tankers than normal through {s['name']} ({s['change_pct']:+.0f}%)."})
+    return out
+
+
+def lean(sig: list[dict]) -> dict:
+    up = [s for s in sig if s["points"] == "up"]
+    down = [s for s in sig if s["points"] == "down"]
+    total = len(sig) or 1
+    if len(up) >= len(down) + 2:
+        word, tone = "Leaning up", "up"
+    elif len(down) >= len(up) + 2:
+        word, tone = "Leaning down", "down"
+    else:
+        word, tone = "Mixed", "none"
+    agree = max(len(up), len(down))
+    strength = "strong" if agree >= 4 and agree / total >= 0.7 else "moderate" if agree >= 3 else "weak"
+    if tone == "up":
+        idea = ("Most signals point to higher oil prices. A trader following them would favour buying (long) "
+                "over selling, with a stop-loss, and would take profit if the news that drove it is resolved.")
+    elif tone == "down":
+        idea = ("Most signals point to lower oil prices. A trader following them would favour selling (short) "
+                "over buying, with a stop-loss.")
+    else:
+        idea = "The signals disagree. The usual choice is to wait, or trade smaller."
+    return {"word": word, "tone": tone, "up": len(up), "down": len(down), "total": len(sig),
+            "strength": strength, "idea": idea}
+
+
+def upcoming(hours: int = 72) -> list[dict]:
+    now = time.time()
+    out = []
+    for e in store.get("calendar").data or []:
+        if e.get("impact") not in ("red", "orange"):
+            continue
+        t = e.get("time_utc")
+        ts = time.mktime(time.strptime(t[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone if t else \
+            time.mktime(time.strptime(e["date"], "%Y-%m-%d")) - time.timezone
+        if now - 3600 <= ts <= now + hours * 3600:
+            out.append({"title": e["title"].replace(" (estimate)", ""), "time": ts, "estimate": e.get("confirmed") is False,
+                        "impact": e["impact"], "category": e["category"]})
+    return out[:4]
+
+
+def now() -> dict:
+    sig = signals()
+    nxt = upcoming()
+    warnings = []
+    soon = [e for e in nxt if e["time"] - time.time() < 24 * 3600]
+    if soon:
+        warnings.append(f"{soon[0]['title']} is within 24 hours. Prices can jump at the release; consider waiting or trading smaller.")
+    return {"price": _price(), "stories": _stories(), "signals": sig, "lean": lean(sig), "upcoming": nxt,
+            "warnings": warnings, "generated": time.time()}
+
+
+def build() -> list[dict]:
+    """Short version for the map's side panel."""
+    n = now()
+    out = [{"tone": {"up": "bullish", "down": "bearish"}.get(s["points"], "neutral"), "text": f"{s['name']}: {s['why']}"} for s in n["signals"]]
+    return out
