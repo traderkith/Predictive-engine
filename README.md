@@ -1,0 +1,74 @@
+# Predictive Engine: oil geopolitics portal (phase 1)
+
+A private, real-time dashboard for trading oil around geopolitics. It runs on your own Mac and uses free data only (€0 a month).
+
+What you get:
+
+- **Globe map**: tanker routes, pipelines, the main oil fields (Brent-linked and WTI-linked), export terminals, the 10 key straits with tanker traffic versus normal, conflicts and strikes near oil assets, and sanctioned countries. Everything is coloured red, orange or green by impact.
+- **Alerts feed**: red and orange news, strait anomalies and conflict events, each with the matching rule from the mega brain (the 1,043 oil and geopolitics items from the books).
+- **Tabs**: News (red, orange, green), Sanctions (with end and renewal dates), Calendar (FOMC, ECB, EIA, COT, OPEC+), OPEC+ production, COT positioning, US inventories, the supply-shock calculator seeded from historical shocks, a mega brain search, and a data-source health page.
+
+## Start it (first time, about 5 minutes)
+
+1. **Download the code.** On the GitHub page of this repository, click the green **Code** button, then **Download ZIP**. Double-click the ZIP in your Downloads folder to unpack it.
+2. **Allow the start file.** Open the unpacked folder. Right-click **start.command**, choose **Open**, then click **Open** again in the warning. (macOS asks this once because the file comes from the internet. If there is no **Open** button, open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to start.command.)
+3. **Wait for the browser.** A Terminal window opens and installs what it needs the first time (about a minute). Your browser then opens the portal at <http://localhost:8800>. Keep the Terminal window open while you use the portal; close it to stop the portal.
+
+Next time, just double-click **start.command**.
+
+Some feeds take a minute or two to fill on the first start. The **Data sources** tab shows what is loaded.
+
+## Optional free keys (better data, still €0)
+
+Open the file **.env** in the portal folder with TextEdit (it appears after the first start; press Cmd+Shift+. in Finder to see hidden files). Paste a key after the `=` sign, save, then close the Terminal window and start the portal again.
+
+4. **EIA key** (1 minute): unlocks OPEC+ production by country. Go to <https://www.eia.gov/opendata/register.php>, fill in your name and email, and copy the key from the email into `EIA_API_KEY=`.
+5. **aisstream.io key** (2 minutes): shows live tankers near the straits. Go to <https://aisstream.io>, sign in with GitHub, open **API Keys**, create one, and paste it into `AISSTREAM_API_KEY=`.
+6. **IG demo account** (5 minutes, no money needed): real-time Brent and WTI prices instead of 15-minute delayed ones. Create a demo account at ig.com, then in My IG go to **Settings > API keys**, create a key for the demo account, and fill in `IG_API_KEY=`, `IG_USERNAME=` and `IG_PASSWORD=` with your demo login.
+
+## Change it yourself
+
+Everything that is opinion or a list lives in plain files in the **data** folder, so you can edit it without touching code:
+
+| File | What it holds |
+| --- | --- |
+| `data/assets.json` | Straits, oil fields, terminals, pipelines and tanker routes on the map |
+| `data/sanctions.json` | Sanction programmes, their impact colour and end dates |
+| `data/calendar_manual.json` | Your own dates: OPEC+ meetings once announced, elections |
+| `data/shocks.json` | Historical supply shocks that calibrate the calculator |
+| `backend/classify.py` | The red, orange and green rules for news and events |
+
+Restart the portal after a change.
+
+## Data sources (all free)
+
+| Feed | Source | Freshness |
+| --- | --- | --- |
+| Brent and WTI prices, futures curve | Yahoo Finance futures (or IG demo if set up) | about 15 min delayed (IG: live) |
+| Conflicts and strikes | GDELT 2.0 event files | 15 min |
+| News | Google News RSS, GDELT, EIA | 5 to 15 min |
+| Strait traffic | IMF PortWatch daily chokepoint transits | daily, 3 to 5 days lag |
+| Live tankers | aisstream.io (coastal AIS, optional key) | seconds |
+| Sanctions actions | US Treasury OFAC recent actions + your list | hours |
+| Calendar | Federal Reserve, ECB, EIA and CFTC schedules | daily |
+| COT | CFTC disaggregated report | weekly |
+| Inventories, US output | EIA weekly petroleum status | weekly |
+| OPEC+ output by country | EIA international data (needs free key) | monthly |
+
+## Honest limits
+
+- **Prices are 15 minutes late** until the IG demo key is added. Fine for watching, not for exact entries.
+- **Free ship data is coastal.** Open-ocean and dark-fleet tankers are mostly invisible. IMF PortWatch strait counts come from satellite AIS but arrive a few days late, and its server sometimes refuses requests; the portal retries every 30 minutes and shows grey ("no data") meanwhile.
+- **GDELT is fast but noisy.** It machine-codes news worldwide and sometimes puts an ordinary crime at the nearest oil city. Red needs the article itself to mention oil, shipping, drones or missiles; treat a single event as a lead.
+- **The calculator shows what history did**, with a wide range. It is not a forecast. Spare capacity defaults are estimates.
+- **Sanction end dates marked "verify"** follow the usual renewal rule; check the source link.
+- Nothing here is financial advice, and the colours are a starting point that phase 2 tunes with a backtest.
+
+## For developers
+
+```bash
+uv run python -m backend      # start (http://localhost:8800)
+uv run pytest                 # offline tests on saved copies of real pages
+```
+
+Python FastAPI backend (`backend/`), plain HTML/JS front end with MapLibre GL (`web/`), no build step. Collectors refresh in the background and cache their last good result in `cache/`.
