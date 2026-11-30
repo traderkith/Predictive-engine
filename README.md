@@ -20,7 +20,7 @@ Some feeds take a minute or two to fill on the first start. The **Data sources**
 
 ## Optional free keys (better data, still €0)
 
-Open the file **.env** in the portal folder with TextEdit (it appears after the first start; press Cmd+Shift+. in Finder to see hidden files). Paste a key after the `=` sign, save, then close the Terminal window and start the portal again.
+Open the **Data sources** tab in the portal, paste the key in the **Your free keys** box and click **Save keys**. It works straight away and is stored only on your Mac (in the hidden `.env` file). No restart needed.
 
 4. **EIA key** (1 minute): unlocks OPEC+ production by country. Go to <https://www.eia.gov/opendata/register.php>, fill in your name and email, and copy the key from the email into `EIA_API_KEY=`.
 5. **aisstream.io key** (2 minutes): shows live tankers near the straits. Go to <https://aisstream.io>, sign in with GitHub, open **API Keys**, create one, and paste it into `AISSTREAM_API_KEY=`.

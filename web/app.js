@@ -491,12 +491,32 @@
         <td>${esc(NAMES[k] || k)}</td><td class="muted">${esc(v.source)}</td><td class="muted">${esc(v.latency)}</td><td class="mono">${ago(v.updated)}</td>
         <td class="muted">${esc(v.error || v.note || "")}</td></tr>`).join("")}</tbody>`;
     const k = s.keys;
+    const mark = (on) => on ? '<span class="up">✓ saved</span>' : '<span class="faint">not added</span>';
+    $("#k-eia").innerHTML = mark(k.eia); $("#k-ais").innerHTML = mark(k.aisstream); $("#k-ig").innerHTML = mark(k.ig);
     $("#keys").innerHTML = `
       <div class="ev"><span class="dot ${k.eia ? "green" : "grey"}"></span><span><b>EIA key</b> ${k.eia ? "added" : "not added"}: unlocks OPEC+ production by country. Free in one minute at <a href="https://www.eia.gov/opendata/register.php" target="_blank" rel="noopener">eia.gov/opendata</a>.</span></div>
       <div class="ev"><span class="dot ${k.aisstream ? "green" : "grey"}"></span><span><b>aisstream.io key</b> ${k.aisstream ? "added" : "not added"}: live tankers near the straits. Free at <a href="https://aisstream.io" target="_blank" rel="noopener">aisstream.io</a>.</span></div>
       <div class="ev"><span class="dot ${k.ig ? "green" : "grey"}"></span><span><b>IG demo API</b> ${k.ig ? "added" : "not added"}: real-time Brent and WTI instead of 15-minute delayed prices.</span></div>
-      <div class="faint" style="margin-top:6px">Add keys to the <span class="mono">.env</span> file in the portal folder, then restart the portal. See README.</div>`;
+      <div class="faint" style="margin-top:6px">Paste keys in the box at the top of this page.</div>`;
   };
+
+  $("#key-save").addEventListener("click", async () => {
+    const body = {};
+    $$(".keyform input").forEach((i) => { if (i.value.trim()) body[i.id.replace("key-", "")] = i.value.trim(); });
+    const msg = $("#key-msg");
+    if (!Object.keys(body).length) { msg.textContent = "Paste a key first."; return; }
+    $("#key-save").disabled = true; msg.textContent = "Saving…";
+    try {
+      const r = await fetch("/api/keys", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.detail || r.status);
+      $$(".keyform input").forEach((i) => (i.value = ""));
+      msg.innerHTML = '<span class="up">Saved. Data with the new keys appears within a few minutes.</span>';
+      renderers.sources();
+      setTimeout(() => renderers.sources(), 5000);
+    } catch (e) { msg.innerHTML = `<span class="down">Not saved: ${esc(e.message)}</span>`; }
+    $("#key-save").disabled = false;
+  });
 
   /* ---------------- boot ---------------- */
   initMap();
