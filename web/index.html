@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oil Geopolitics Portal</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo"></div><div><b>Predictive Engine</b><small>Oil geopolitics portal</small></div></div>
+  <div class="tickers">
+    <div class="tick"><span class="lbl" style="color:var(--brent)">Brent</span><span class="val" id="t-brent">–</span><span class="sub" id="t-brent-c">&nbsp;</span></div>
+    <div class="tick"><span class="lbl" style="color:var(--wti)">WTI</span><span class="val" id="t-wti">–</span><span class="sub" id="t-wti-c">&nbsp;</span></div>
+    <div class="tick"><span class="lbl">Brent–WTI</span><span class="val" id="t-spread">–</span><span class="sub muted" id="t-feed">&nbsp;</span></div>
+    <div class="tick"><span class="lbl">Brent curve</span><span class="val" id="t-curve" style="font-size:14px">–</span><span class="sub muted" id="t-curve-s">&nbsp;</span></div>
+    <div class="tick"><span class="lbl">Last 24 h</span><span class="risk" id="t-risk" style="margin-top:3px"><span class="pill">loading</span></span></div>
+  </div>
+  <div class="clock"><div class="val" id="clock">–</div><div class="sub" id="clock-utc">–</div></div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-view="map" class="active">Map</button>
+  <button data-view="news">News <span class="count" id="c-news" hidden></span></button>
+  <button data-view="sanctions">Sanctions</button>
+  <button data-view="calendar">Calendar</button>
+  <button data-view="opec">OPEC+</button>
+  <button data-view="cot">COT</button>
+  <button data-view="inventories">Inventories</button>
+  <button data-view="shock">Supply-shock calculator</button>
+  <button data-view="brain">Mega brain</button>
+  <button data-view="sources">Data sources</button>
+</nav>
+
+<main>
+  <!-- MAP -->
+  <section class="view map-view active" id="v-map">
+    <aside class="side left">
+      <h3>Layers</h3>
+      <div id="layers"></div>
+      <div class="legend">
+        <h3>Impact colours</h3>
+        <div><span class="dot red"></span> Red: can move oil 3%+ or cut 1 mb/d+</div>
+        <div><span class="dot orange"></span> Orange: 1–3% or rising risk</div>
+        <div><span class="dot green"></span> Green: background, under 1%</div>
+      </div>
+      <div class="legend">
+        <h3>Oil fields</h3>
+        <div><span class="dot" style="background:var(--brent)"></span> Priced off Brent</div>
+        <div><span class="dot" style="background:var(--wti)"></span> Priced off WTI</div>
+        <div><span class="dot" style="background:#aab4c3"></span> Other / regional</div>
+      </div>
+      <div class="legend faint" id="map-note" style="font-size:11.5px">Click anything on the map for details. Strait size shows oil volume. The inner dot shows ship traffic versus normal (IMF PortWatch, grey = no data yet); the outer glow turns red or orange when the news names the strait.</div>
+    </aside>
+    <div id="map"></div>
+    <aside class="side right">
+      <div class="feed-head">
+        <h3 style="margin:0">Alerts</h3>
+        <div class="filters" id="feed-filters">
+          <button data-f="all" class="on">All</button><button data-f="red">Red</button><button data-f="news">News</button><button data-f="event">Conflict</button><button data-f="strait">Straits</button>
+        </div>
+      </div>
+      <div class="feed" id="feed"><div class="empty">Loading alerts…</div></div>
+    </aside>
+  </section>
+
+  <section class="view" id="v-news"><div class="page">
+    <h2>Urgent news</h2>
+    <p class="intro">Oil-related headlines from Google News, GDELT and the EIA, refreshed every 10 minutes and sorted into red, orange and green by the rules in <span class="mono">backend/classify.py</span>. "Bias" is the usual direction for oil prices when news like this hits; it is a hint, not a call.</p>
+    <div class="toolbar">
+      <div class="seg" id="news-level"><button data-v="all" class="on">All</button><button data-v="red">Red</button><button data-v="orange">Orange</button><button data-v="green">Green</button></div>
+      <input type="search" id="news-q" placeholder="Filter headlines, e.g. Iran, OPEC, tanker">
+      <span class="muted" id="news-meta"></span>
+    </div>
+    <div class="card tight"><div id="news-list"></div></div>
+  </div></section>
+
+  <section class="view" id="v-sanctions"><div class="page">
+    <h2>Sanctions</h2>
+    <p class="intro">Oil-relevant sanction programmes with their end or renewal dates, plus the latest US Treasury (OFAC) actions read live. Edit <span class="mono">data/sanctions.json</span> to add or change programmes. Dates marked "verify" follow the usual renewal rule: confirm them on the source link.</p>
+    <div class="grid g2">
+      <div class="card tight" style="grid-column: span 2"><table class="tbl" id="sanc-table"></table></div>
+      <div class="card" style="grid-column: span 2"><h3>Latest OFAC actions</h3><div id="ofac-list"></div></div>
+    </div>
+  </div></section>
+
+  <section class="view" id="v-calendar"><div class="page">
+    <h2>Upcoming meetings and releases</h2>
+    <p class="intro">FOMC and ECB dates come live from the Fed and ECB websites. Weekly releases are generated. OPEC+ monthly meetings are an estimate until OPEC announces them. Add your own dates (elections, OPEC+ meetings) in <span class="mono">data/calendar_manual.json</span>. Times are shown in your local time.</p>
+    <div class="toolbar"><div class="seg" id="cal-filter"><button data-v="key" class="on">Key events</button><button data-v="all">Everything</button></div></div>
+    <div class="card" id="cal-list"></div>
+  </div></section>
+
+  <section class="view" id="v-opec"><div class="page">
+    <h2>OPEC+ focus</h2>
+    <p class="intro">Who produces what, the next decision dates, and the latest OPEC headlines. The books stress tracking what members actually pump, not the headline quota.</p>
+    <div class="grid g3" id="opec-top"></div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card tight"><table class="tbl" id="opec-table"></table></div>
+      <div class="card"><h3>OPEC headlines</h3><div id="opec-news"></div></div>
+    </div>
+  </div></section>
+
+  <section class="view" id="v-cot"><div class="page">
+    <h2>Commitments of Traders</h2>
+    <p class="intro">How hedge funds and other money managers are positioned in oil futures (CFTC, every Friday, data as of Tuesday). Extreme readings matter: when everyone is already long, there is nobody left to buy.</p>
+    <div class="grid g2" id="cot-grid"></div>
+  </div></section>
+
+  <section class="view" id="v-inventories"><div class="page">
+    <h2>US inventories and output</h2>
+    <p class="intro">EIA weekly petroleum status report (Wednesdays 10:30 US Eastern). Stocks below their 5-year average for the time of year support prices; stocks above it weigh on them. Cushing is the delivery hub for WTI.</p>
+    <div class="grid g3" id="inv-grid"></div>
+  </div></section>
+
+  <section class="view" id="v-shock"><div class="page">
+    <h2>Supply-shock calculator</h2>
+    <p class="intro">How much could oil move if supply is lost? The calculator subtracts spare capacity and emergency stocks, then scales the net loss with a sensitivity fitted on historical shocks from the mega brain (1956 to 2019). It tells you what history did with a shock of that size, with a wide range, not a forecast.</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Scenario</h3>
+        <div class="presets" id="presets"></div>
+        <div class="slider"><label>Barrels lost <b id="s-lost-v"></b></label><input type="range" id="s-lost" min="0.1" max="20" step="0.1" value="2"></div>
+        <div class="slider"><label>How long <b id="s-days-v"></b></label><input type="range" id="s-days" min="1" max="365" step="1" value="30"></div>
+        <div class="slider"><label>Spare capacity OPEC can add <b id="s-spare-v"></b></label><input type="range" id="s-spare" min="0" max="8" step="0.1" value="3.5"></div>
+        <div class="slider"><label>Emergency stock release (IEA / SPR) <b id="s-spr-v"></b></label><input type="range" id="s-spr" min="0" max="4" step="0.1" value="0"></div>
+        <div class="slider"><label>Market mood</label>
+          <div class="seg" id="s-fear"><button data-v="low">Calm</button><button data-v="medium" class="on">Tense</button><button data-v="high">Panic buying</button></div>
+        </div>
+        <div class="faint" style="font-size:11.5px">Spare capacity default 3.5 mb/d is an estimate for late 2026; adjust it as OPEC+ unwinds cuts.</div>
+      </div>
+      <div class="card">
+        <h3>Result</h3>
+        <div id="shock-result"><div class="empty">Move a slider.</div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Closest historical cases</h3><div id="shock-cases"></div></div>
+    <div class="card" style="margin-top:14px"><h3>All seeded cases</h3><table class="tbl" id="shock-all"></table></div>
+  </div></section>
+
+  <section class="view" id="v-brain"><div class="page">
+    <h2>Mega brain</h2>
+    <p class="intro" id="brain-intro">Search the oil and geopolitics rules extracted from the books. Phase 2 turns the testable ones into backtested signals.</p>
+    <div class="toolbar"><input type="search" id="brain-q" placeholder="e.g. spare capacity, Hormuz, sanctions Russia, backwardation" style="min-width:420px"></div>
+    <div class="card tight"><div id="brain-list"><div class="empty">Type a question or a topic.</div></div></div>
+  </div></section>
+
+  <section class="view" id="v-sources"><div class="page">
+    <h2>Data sources and freshness</h2>
+    <p class="intro">Every feed, where it comes from, how fresh it is, and whether it is working. All sources are free. Red means the last refresh failed; the portal then keeps showing the last good data.</p>
+    <div class="card tight"><table class="tbl" id="src-table"></table></div>
+    <div class="card" style="margin-top:14px"><h3>Optional free keys</h3><div id="keys"></div></div>
+  </div></section>
+</main>
+
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script src="/static/charts.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

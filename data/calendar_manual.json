@@ -1,0 +1,14 @@
+{
+  "_readme": "Your own calendar entries: OPEC+ meetings once announced, elections, anything else. Copy the example below into the events list, change it, and restart the portal. date: YYYY-MM-DD; time_utc optional (HH:MM); impact: red, orange or green; confirmed: true once you have checked it on the official site. FOMC and ECB dates are read live from the Fed and ECB websites, and the weekly releases (EIA, API, CFTC, rig count) and the estimated OPEC+ monthly meeting are generated automatically, so you don't need to add those.",
+  "_example": {
+    "date": "2027-05-30",
+    "time_utc": "11:00",
+    "title": "OPEC+ full ministerial meeting (ONOMM)",
+    "category": "OPEC",
+    "impact": "red",
+    "confirmed": true,
+    "source": "https://www.opec.org/press-releases.html",
+    "note": "Sets group-wide production levels."
+  },
+  "events": []
+}
