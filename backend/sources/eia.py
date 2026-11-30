@@ -113,9 +113,9 @@ OPEC_PLUS_PARTNERS = {
 async def refresh_opec_production() -> None:
     key = env("EIA_API_KEY")
     if not key:
-        store.fail("opec_production", "Needs a free EIA key (see README, step 4).",
+        store.fail("opec_production", "Needs a free EIA key: paste it in the box on the Data sources tab.",
                    source="EIA international data", latency="monthly",
-                   note="Add EIA_API_KEY to .env to see production by OPEC+ country.")
+                   note="")
         return
     countries = {**OPEC_MEMBERS, **OPEC_PLUS_PARTNERS}
     params: list[tuple[str, str]] = [

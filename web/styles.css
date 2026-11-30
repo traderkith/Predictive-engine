@@ -178,3 +178,11 @@ table.tbl { width: 100%; border-collapse: collapse; }
   header.top { gap: 12px; }
   .brand small, .clock { display: none; }
 }
+
+.keyform { display: grid; gap: 10px; max-width: 560px; }
+.keyform label { display: grid; gap: 4px; }
+.keyform input { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-family: var(--mono); }
+.keyform input:focus { outline: none; border-color: var(--accent); }
+.keyform details label { margin-top: 8px; }
+.btn { background: var(--accent); color: #001522; border: 0; border-radius: 8px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
+.btn:disabled { opacity: .5; cursor: default; }

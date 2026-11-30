@@ -78,9 +78,9 @@ def snapshot() -> dict:
 async def run_ais() -> None:
     key = env("AISSTREAM_API_KEY")
     if not key:
-        store.fail("ships", "Off: add a free aisstream.io key to .env to see live tankers.",
+        store.fail("ships", "Off: paste a free aisstream.io key in the box above to see live tankers.",
                    source="aisstream.io (coastal AIS)", latency="seconds",
-                   note="Optional. See README step 5.")
+                   note="Optional.")
         return
     import websockets  # imported here so the portal runs without it
 

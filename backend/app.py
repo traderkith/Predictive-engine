@@ -8,12 +8,15 @@ import logging
 import time
 from calendar import timegm
 
-from fastapi import FastAPI, Query
+import os
+import re
+
+from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .brain import brain
-from .core import DATA, WEB, Job, env, run_job, store
+from .core import DATA, ROOT, WEB, Job, env, run_job, store
 from .geo import assets
 from .shock import PRESETS, calculate, cases
 from .sources import ais, calendar, cot, eia, gdelt, news, portwatch, prices, sanctions
@@ -35,13 +38,25 @@ JOBS = [
 ]
 
 
+_ais_task: asyncio.Task | None = None
+
+
+def _start_ais() -> None:
+    global _ais_task
+    if _ais_task and not _ais_task.done():
+        _ais_task.cancel()
+    _ais_task = asyncio.create_task(ais.run_ais())
+
+
 @contextlib.asynccontextmanager
 async def lifespan(_: FastAPI):
     tasks = [asyncio.create_task(run_job(j)) for j in JOBS]
-    tasks.append(asyncio.create_task(ais.run_ais()))
+    _start_ais()
     yield
     for t in tasks:
         t.cancel()
+    if _ais_task:
+        _ais_task.cancel()
 
 
 app = FastAPI(title="Predictive Engine: oil geopolitics portal", lifespan=lifespan)
@@ -96,6 +111,55 @@ def straits():
         s["ais"] = by_id.get(s["id"])
         s["news"] = strait_news(s["id"], s.get("keywords"))
     return p
+
+
+KEY_NAMES = ["EIA_API_KEY", "AISSTREAM_API_KEY", "IG_API_KEY", "IG_USERNAME", "IG_PASSWORD"]
+
+
+def write_env(updates: dict[str, str], path=None) -> None:
+    """Set KEY=value lines in .env, keeping every other line as it is."""
+    path = path or ROOT / ".env"
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    if not lines and (ROOT / ".env.example").exists():
+        lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+    done = set()
+    for i, line in enumerate(lines):
+        m = re.match(r"\s*([A-Z_]+)\s*=", line)
+        if m and m.group(1) in updates:
+            lines[i] = f"{m.group(1)}={updates[m.group(1)]}"
+            done.add(m.group(1))
+    lines += [f"{k}={v}" for k, v in updates.items() if k not in done]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+@app.post("/api/keys")
+async def save_keys(request: Request, payload: dict = Body(...)):
+    # only from this computer: the portal listens on localhost, this is a second check
+    if request.client and request.client.host not in ("127.0.0.1", "::1", "localhost", "testclient"):
+        raise HTTPException(403, "Keys can only be changed from this computer.")
+    updates = {}
+    for k, v in payload.items():
+        if k not in KEY_NAMES or not isinstance(v, str):
+            continue
+        v = v.strip()
+        if not v:
+            continue  # empty box: keep the existing key
+        if any(c in v for c in "\r\n") or len(v) > 300:
+            raise HTTPException(400, f"{k} does not look like a key.")
+        updates[k] = v
+    if not updates:
+        raise HTTPException(400, "Paste a key first.")
+    write_env(updates)
+    os.environ.update(updates)
+    # use the new keys right away, no restart needed
+    if "AISSTREAM_API_KEY" in updates:
+        _start_ais()
+    if "EIA_API_KEY" in updates:
+        asyncio.create_task(eia.refresh_opec_production())
+    if any(k.startswith("IG_") for k in updates):
+        prices._ig_session.clear()
+        asyncio.create_task(prices.refresh_prices())
+    return {"saved": sorted(updates)}
 
 
 @app.get("/api/assets")

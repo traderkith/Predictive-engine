@@ -147,6 +147,20 @@
   </div></section>
 
   <section class="view" id="v-sources"><div class="page">
+    <div class="card" style="margin-bottom:14px;border-color:#1f3a52">
+      <h3>Your free keys</h3>
+      <p class="muted" style="margin:0 0 10px">Paste a key and click Save. It is stored only on this Mac and works straight away. Leave a box empty to keep the key you saved before.</p>
+      <div class="keyform">
+        <label><span>EIA key <span class="faint">(OPEC+ production)</span> <span id="k-eia"></span></span><input type="password" id="key-EIA_API_KEY" placeholder="paste your EIA key" autocomplete="off"></label>
+        <label><span>aisstream.io key <span class="faint">(live tankers)</span> <span id="k-ais"></span></span><input type="password" id="key-AISSTREAM_API_KEY" placeholder="paste your aisstream key" autocomplete="off"></label>
+        <details><summary class="muted">IG demo account (live prices), optional</summary>
+          <label><span>IG API key <span id="k-ig"></span></span><input type="password" id="key-IG_API_KEY" autocomplete="off"></label>
+          <label><span>IG demo username</span><input type="text" id="key-IG_USERNAME" autocomplete="off"></label>
+          <label><span>IG demo password</span><input type="password" id="key-IG_PASSWORD" autocomplete="off"></label>
+        </details>
+        <div><button id="key-save" class="btn">Save keys</button> <span id="key-msg" class="muted"></span></div>
+      </div>
+    </div>
     <h2>Data sources and freshness</h2>
     <p class="intro">Every feed, where it comes from, how fresh it is, and whether it is working. All sources are free. Red means the last refresh failed; the portal then keeps showing the last good data.</p>
     <div class="card tight"><table class="tbl" id="src-table"></table></div>
