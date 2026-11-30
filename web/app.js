@@ -24,19 +24,20 @@
     return r.json();
   };
   const srcLine = (p) => `<div class="srcline">${esc(p.source || "")}${p.latency ? " · " + esc(p.latency) : ""} · updated ${ago(p.updated)}${p.error ? ` · <span class="down">last refresh failed: ${esc(p.error)}</span>` : ""}</div>`;
-  const levelPill = (l) => `<span class="pill ${l}">${l === "unknown" ? "NO DATA" : l.toUpperCase()}</span>`;
-
-  /* ---------------- clock ---------------- */
-  function tickClock() {
-    const d = new Date();
-    $("#clock").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    $("#clock-utc").textContent = "UTC " + d.toISOString().slice(11, 16) + " · " + Intl.DateTimeFormat().resolvedOptions().timeZone;
-  }
-  setInterval(tickClock, 1000); tickClock();
+  const LEVEL_WORD = { red: "Big news", orange: "Worth watching", green: "Calm", unknown: "" };
+  const levelPill = (l) => (LEVEL_WORD[l] ? `<span class="pill ${l}">${LEVEL_WORD[l]}</span>` : "");
+  const arrow = (b) => (b === "bullish" || b === "up" ? '<span class="up">▲ up</span>' : b === "bearish" || b === "down" ? '<span class="down">▼ down</span>' : '<span class="muted">no clear direction</span>');
+  const oilLine = (bias, level) => `Oil ${arrow(bias)}${bias !== "neutral" ? ` · ${level === "red" ? "could be a big move" : "small to medium move"}` : ""}`;
+  const mbd = (v) => (v == null ? "" : v >= 1 ? `${num(v, v < 10 ? 1 : 0)} million barrels a day` : `${int(v * 1000)} thousand barrels a day`);
+  const share = (v) => (v == null ? "" : v / 105 * 100 >= 1 ? `about ${Math.round(v / 105 * 100)}% of the world's oil` : "less than 1% of the world's oil");
+  const COUNTRY = { AGO: "Angola", ARE: "the UAE", BRA: "Brazil", CAN: "Canada", CHN: "China", DZA: "Algeria", GBR: "the UK", GUY: "Guyana", IND: "India",
+    IRN: "Iran", IRQ: "Iraq", KAZ: "Kazakhstan", KWT: "Kuwait", LBY: "Libya", NGA: "Nigeria", NLD: "the Netherlands", NOR: "Norway", RUS: "Russia",
+    SAU: "Saudi Arabia", SGP: "Singapore", TUR: "Turkey", USA: "the US", VEN: "Venezuela", OMN: "Oman", QAT: "Qatar", EGY: "Egypt", YEM: "Yemen" };
+  const country = (c) => COUNTRY[c] || c || "";
 
   /* ---------------- tabs ---------------- */
   const renderers = {};
-  let current = "map";
+  let current = "now";
   $$("#tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
   function show(view) {
     current = view;
@@ -48,32 +49,24 @@
   }
 
   /* ---------------- header: prices ---------------- */
-  let prices = null;
   async function loadPrices() {
     try {
       const p = await api("/api/prices");
-      prices = p.data;
-      if (!prices) return;
+      const d = p.data;
+      if (!d) return;
       for (const k of ["brent", "wti"]) {
-        const q = prices[k];
+        const q = d[k];
         if (!q) continue;
         $("#t-" + k).textContent = "$" + num(q.price);
         const c = $("#t-" + k + "-c");
-        c.textContent = signed(q.change_pct, 2, "%") + " today";
-        c.className = "sub " + cls(q.change_pct);
+        c.textContent = q.change_pct == null ? "" : (q.change_pct >= 0 ? "▲ " : "▼ ") + num(Math.abs(q.change_pct), 1) + "%";
+        c.className = "chg " + cls(q.change_pct);
       }
-      $("#t-spread").textContent = prices.spread != null ? "$" + num(prices.spread) : "–";
-      $("#t-feed").textContent = (prices.brent && prices.brent.feed) || "";
+      const live = d.brent && /IG/.test(d.brent.feed || "");
+      const el = $("#t-live");
+      el.textContent = live ? "Live" : "15 min delayed";
+      el.classList.toggle("on", !!live);
     } catch (e) { console.warn(e); }
-    try {
-      const c = await api("/api/curve");
-      const b = c.data && c.data.brent;
-      if (b) {
-        $("#t-curve").textContent = b.shape === "backwardation" ? "Backwardation" : "Contango";
-        $("#t-curve").style.color = b.shape === "backwardation" ? "var(--orange)" : "var(--wti)";
-        $("#t-curve-s").textContent = "M1–M6 " + signed(b.m1_m6, 2, " $");
-      }
-    } catch (e) { /* optional */ }
   }
 
   /* ---------------- alerts feed ---------------- */
@@ -87,55 +80,67 @@
     try {
       alerts = (await api("/api/alerts")).items;
       drawFeed();
-      const day = Date.now() / 1000 - 86400;
-      const recent = alerts.filter((a) => a.time >= day);
-      const red = recent.filter((a) => a.level === "red").length, orange = recent.filter((a) => a.level === "orange").length;
-      $("#t-risk").innerHTML = `<span class="pill red">${red} red</span><span class="pill orange">${orange} orange</span>`;
-      const nred = recent.filter((a) => a.kind === "news" && a.level === "red").length;
-      const c = $("#c-news"); c.hidden = !nred; c.textContent = nred;
     } catch (e) { console.warn(e); }
+    try {
+      const n = await api("/api/now");
+      $("#lean-strip").innerHTML = `<span class="lean-dot ${n.lean.tone}"></span><b>${esc(n.lean.word)}</b><span class="muted">${n.lean.up} signals up, ${n.lean.down} down</span><span class="go">Why ›</span>`;
+    } catch (e) { /* optional */ }
   }
-  function brainNote(b) {
-    if (!b || !b.length) return "";
-    const r = b[0];
-    return `<div class="book">From the books: <b>${esc(r.name)}</b> (${esc(r.book)}, ${esc(r.id)}). ${esc(r.effect || "")}</div>`;
+  function explainBox(x) {
+    if (!x) return "";
+    const lessons = (x.lessons || []).slice(0, 1).map((l) => `<div class="lesson"><b>From your books</b> ${esc(l.text)}</div>`).join("");
+    return `<div class="explain"><p>${esc(x.plain)}</p><p><b>Watch next</b> ${esc(x.watch)}</p>${lessons}</div>`;
+  }
+  function feedItem(a, i) {
+    const what = a.kind === "news" ? (a.explain ? a.explain.plain.split(". ")[0] + "." : a.reason)
+      : a.kind === "event" ? a.plain : a.reason;
+    const details = a.kind === "news" ? explainBox(a.explain)
+      : `<div class="explain"><p>${esc(a.plain || a.reason || "")}</p>${a.headline ? `<p class="faint">Article: ${esc(a.headline)}</p>` : ""}</div>`;
+    return `<div class="item ${a.level}" data-i="${i}">
+      <div class="row1"><span class="dot ${a.level}"></span><div class="t">${esc(a.title)}</div></div>
+      <div class="m">${oilLine(a.bias, a.level)}<span class="faint">${ago(a.time)}${a.outlets > 1 ? ` · ${a.outlets} outlets` : ""}</span></div>
+      <div class="more">${details}
+        <div class="links">${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">Read the article</a>` : ""}${a.lon != null ? `<a href="#" data-fly="${i}">Show on map</a>` : ""}</div></div>
+    </div>`;
   }
   function drawFeed() {
-    const list = alerts.filter((a) => feedFilter === "all" || (feedFilter === "red" ? a.level === "red" : a.kind === feedFilter));
-    $("#feed").innerHTML = list.length ? list.map((a, i) => `
-      <div class="item ${a.level} ${a.lon != null ? "clickable" : ""}" data-i="${alerts.indexOf(a)}">
-        <div class="t">${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>` : esc(a.title)}</div>
-        <div class="m"><span>${esc(a.category)}</span><span>${ago(a.time)}</span>${a.publisher ? `<span>${esc(a.publisher)}</span>` : ""}<span class="bias ${a.bias}">${a.bias === "bullish" ? "▲ bullish oil" : a.bias === "bearish" ? "▼ bearish oil" : ""}</span></div>
-        ${a.reason ? `<div class="why">${esc(a.reason)}</div>` : ""}
-        ${brainNote(a.brain)}
-      </div>`).join("") : '<div class="empty">No red or orange alerts right now. That is good news.</div>';
-    $$("#feed .item.clickable").forEach((n) => n.addEventListener("click", (ev) => {
+    const list = alerts.filter((a) => feedFilter === "all" || a.level === "red");
+    $("#feed").innerHTML = list.length ? list.slice(0, 60).map((a) => feedItem(a, alerts.indexOf(a))).join("")
+      : '<div class="empty">Nothing big right now. That is good news.</div>';
+    $$("#feed .item").forEach((n) => n.addEventListener("click", (ev) => {
+      const fly = ev.target.dataset && ev.target.dataset.fly;
+      if (fly != null) {
+        ev.preventDefault();
+        const a = alerts[+fly];
+        if (map) map.flyTo({ center: [a.lon, a.lat], zoom: 5, speed: 0.8 });
+        return;
+      }
       if (ev.target.tagName === "A") return;
-      const a = alerts[+n.dataset.i];
-      if (map && a.lon != null) map.flyTo({ center: [a.lon, a.lat], zoom: 5, speed: 0.8 });
+      n.classList.toggle("open");
     }));
   }
 
   /* ---------------- map ---------------- */
   let map = null;
   const LAYERS = [
-    { id: "lanes", label: "Tanker routes", color: "#2ec4b6", on: true, layers: ["lanes-glow", "lanes"] },
-    { id: "pipelines", label: "Pipelines", color: "#b388eb", on: true, layers: ["pipelines"] },
-    { id: "fields", label: "Oil fields", color: "#f5b041", on: true, layers: ["fields"] },
-    { id: "terminals", label: "Export terminals and hubs", color: "#e6edf3", on: true, layers: ["terminals"] },
-    { id: "straits", label: "Straits (traffic vs normal)", color: "#52c41a", on: true, layers: ["straits-halo", "straits", "straits-label"] },
-    { id: "events", label: "Conflicts and strikes", color: "#ff4d4f", on: true, layers: ["events"] },
-    { id: "sanctions", label: "Sanctions pressure", color: "#ff4d4f80", on: true, layers: ["sanctions-fill"] },
-    { id: "ships", label: "Live tankers (coastal AIS)", color: "#4cc2ff", on: true, layers: ["ships"] },
+    { id: "straits", label: "Sea passages", sub: "Narrow straits tankers must pass. Colour shows the news there.", shape: "ring", color: "#e6edf3", on: true, layers: ["straits-halo", "straits", "straits-label"] },
+    { id: "events", label: "Fighting near oil", sub: "Attacks or clashes reported near oil sites", shape: "dot", color: "#ff4d4f", on: true, layers: ["events"] },
+    { id: "lanes", label: "Tanker routes", sub: "Thicker means more oil", shape: "line", color: "#2ec4b6", on: true, layers: ["lanes-glow", "lanes"] },
+    { id: "fields", label: "Oil fields", sub: "Yellow: priced like Brent. Blue: priced like WTI (US).", shape: "dot", color: "#f5b041", on: true, layers: ["fields"] },
+    { id: "sanctions", label: "Countries under sanctions", sub: "", shape: "area", color: "#ff4d4f55", on: true, layers: ["sanctions-fill"] },
+    { id: "ships", label: "Tankers right now", sub: "Live positions near the straits", shape: "dot", color: "#4cc2ff", on: true, layers: ["ships"] },
+    { id: "pipelines", label: "Pipelines", sub: "", shape: "dash", color: "#b388eb", on: false, layers: ["pipelines"] },
+    { id: "terminals", label: "Export ports", sub: "Where oil is loaded onto ships", shape: "ring", color: "#e6edf3", on: false, layers: ["terminals"] },
   ];
   const counts = {};
   function drawLayerPanel() {
     $("#layers").innerHTML = LAYERS.map((l) => `
-      <label class="layer"><input type="checkbox" data-l="${l.id}" ${l.on ? "checked" : ""}>
-      <span class="sw" style="background:${l.color}"></span>${esc(l.label)}<span class="meta">${counts[l.id] ?? ""}</span></label>`).join("");
+      <label class="layer ${l.on ? "" : "off"}"><input type="checkbox" data-l="${l.id}" ${l.on ? "checked" : ""}>
+      <span class="sw ${l.shape}" style="--c:${l.color}"></span><span class="txt">${esc(l.label)}${l.sub ? `<small>${esc(l.sub)}</small>` : ""}</span></label>`).join("");
     $$("#layers input").forEach((c) => c.addEventListener("change", () => {
       const l = LAYERS.find((x) => x.id === c.dataset.l);
       l.on = c.checked;
+      c.closest(".layer").classList.toggle("off", !l.on);
       l.layers.forEach((id) => map.getLayer(id) && map.setLayoutProperty(id, "visibility", l.on ? "visible" : "none"));
     }));
   }
@@ -150,6 +155,7 @@
       center: [45, 27], zoom: 1.7, minZoom: 1, maxZoom: 12, attributionControl: { compact: true },
     });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+    window.portalMap = map; // handy for debugging in the browser console
     map.on("style.load", async () => {
       try { map.setProjection({ type: "globe" }); } catch (e) { /* older browsers: flat map */ }
       const empty = fc([]);
@@ -176,17 +182,18 @@
       map.addLayer({ id: "straits-halo", type: "circle", source: "straits", paint: {
         "circle-color": ["match", ["get", "alert"], "red", "#ff4d4f", "orange", "#ffa940", "green", "#52c41a", "#8b9bb0"],
         "circle-radius": ["interpolate", ["linear"], ["get", "oil_mbd"], 2, 16, 23, 34],
-        "circle-opacity": ["match", ["get", "alert"], "red", 0.45, "orange", 0.35, 0.14], "circle-blur": 0.5 } });
+        "circle-opacity": ["match", ["get", "alert"], "red", 0.45, "orange", 0.35, 0], "circle-blur": 0.5 } });
       map.addLayer({ id: "straits", type: "circle", source: "straits", paint: {
-        "circle-color": ["match", ["get", "level"], "red", "#ff4d4f", "orange", "#ffa940", "green", "#52c41a", "#8b9bb0"],
-        "circle-radius": ["interpolate", ["linear"], ["get", "oil_mbd"], 2, 6, 23, 12], "circle-opacity": 0.9,
+        "circle-color": ["match", ["get", "alert"], "red", "#ff4d4f", "orange", "#ffa940", "#3a4655"],
+        "circle-radius": ["interpolate", ["linear"], ["get", "oil_mbd"], 2, 6, 23, 12], "circle-opacity": 0.95,
         "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
       map.addLayer({ id: "straits-label", type: "symbol", source: "straits", layout: {
         "text-field": ["get", "label"], "text-size": 11, "text-offset": [0, 1.6], "text-anchor": "top", "text-font": ["Noto Sans Regular"] },
-        paint: { "text-color": "#e6edf3", "text-halo-color": "#000", "text-halo-width": 1.4 } });
+        paint: { "text-color": "#e6edf3", "text-halo-color": "#000", "text-halo-width": 1.4, "text-opacity": ["interpolate", ["linear"], ["zoom"], 1.5, 0, 2.2, 1] } });
       map.addLayer({ id: "ships", type: "circle", source: "ships", paint: {
         "circle-color": "#4cc2ff", "circle-radius": 2.6, "circle-stroke-color": "#001b2b", "circle-stroke-width": 0.5 } });
       drawLayerPanel();
+      LAYERS.filter((l) => !l.on).forEach((l) => l.layers.forEach((id) => map.setLayoutProperty(id, "visibility", "none")));
       await loadStatic();
       await loadDynamicMap();
       setInterval(loadDynamicMap, 120000);
@@ -221,14 +228,14 @@
         ...s, series: JSON.stringify(s.series.slice(-60).map((x) => x[1])), ais: JSON.stringify(s.ais || null), kind: "Strait",
         news: JSON.stringify(s.news || null),
         alert: worst(s.level, s.news && s.news.level),
-        label: s.name + (s.last7 != null ? ` · ${num(s.last7, 0)} tankers/day` : "") + (s.news && s.news.red ? ` · ${s.news.red} red news` : ""),
+        label: s.name.replace(/^Strait of /, ""),
       }))));
       counts.straits = st.data.length;
     } catch (e) { console.warn(e); }
     try {
       const ev = await api("/api/events");
       const list = (ev.data && ev.data.events) || [];
-      map.getSource("events").setData(fc(list.map((e) => pt([e.lon, e.lat], { ...e, kind: "Conflict event" }))));
+      map.getSource("events").setData(fc(list.filter((e) => e.level !== "green").map((e) => pt([e.lon, e.lat], { ...e, kind: "Conflict event" }))));
       counts.events = list.length;
     } catch (e) { console.warn(e); }
     try {
@@ -244,42 +251,58 @@
     const r = { red: 3, orange: 2, green: 1, unknown: 0 };
     return (r[a] || 0) >= (r[b] || 0) ? a || "unknown" : b;
   }
+  function pop(title, what, status, means, extra = "") {
+    return `<div class="pop"><h4>${esc(title)}</h4><p class="what">${what}</p>
+      ${status ? `<div class="status">${status}</div>` : ""}
+      ${means ? `<p class="means"><b>For the oil price</b> ${means}</p>` : ""}${extra}</div>`;
+  }
+  const stat = (level, text) => `<span class="dot ${level}"></span><span>${text}</span>`;
   function popupHtml(p) {
-    const row = (k, v) => (v == null || v === "" ? "" : `<div class="row"><span>${k}</span><b>${v}</b></div>`);
     switch (p.kind) {
       case "Strait": {
-        const series = JSON.parse(p.series || "[]"), ais = JSON.parse(p.ais || "null"), nw = JSON.parse(p.news || "null");
-        return `<div class="pop"><h4>${esc(p.name)} ${levelPill(p.alert)}</h4>
-          ${nw && nw.top ? `<p style="margin-top:0"><b style="color:var(--text)">News, last 24 h:</b> ${nw.red} red, ${nw.orange} orange.<br><a href="${esc(nw.top.url)}" target="_blank" rel="noopener">${esc(nw.top.title)}</a></p>` : ""}
-          <div class="faint" style="margin:6px 0 2px">Ship traffic (IMF PortWatch): ${levelPill(p.level)}</div>
-          ${row("Oil through it", p.oil_mbd + " mb/d (est.)")}
-          ${row("Tankers per day, last 7 days", p.last7 != null ? num(p.last7, 1) : "–")}
-          ${row("Normal (previous 90 days)", p.normal != null ? num(p.normal, 1) : "–")}
-          ${row("Change", p.change_pct != null ? signed(p.change_pct, 0, "%") : "–")}
-          ${row("Latest PortWatch day", p.latest_date || "–")}
-          ${ais ? row("Live tankers in area now", ais.tankers_now + (ais.unknown_type ? ` (+${ais.unknown_type} unknown type)` : "")) + row("Heading in", ais.inbound) : ""}
-          ${series.length ? `<div style="margin-top:6px">${Charts.sparkline(series, COLORS[p.level], 300, 40)}</div>` : ""}
-          <p>${esc(p.reading)}</p><p>${esc(p.note)}</p></div>`;
+        const ais = JSON.parse(p.ais || "null"), nw = JSON.parse(p.news || "null") || { red: 0, orange: 0 };
+        const lines = [];
+        if (nw.red) lines.push(stat("red", `<b>Under threat.</b> ${nw.red} big news ${nw.red === 1 ? "story" : "stories"} about it in the last 24 hours.`));
+        else if (nw.orange) lines.push(stat("orange", `<b>Worth watching.</b> ${nw.orange} news ${nw.orange === 1 ? "story" : "stories"} about it in the last 24 hours.`));
+        else lines.push(stat("green", "<b>Calm.</b> No important news about it today."));
+        if (p.change_pct != null) {
+          const c = Math.round(p.change_pct);
+          lines.push(stat(c <= -15 ? (c <= -30 ? "red" : "orange") : "green",
+            Math.abs(c) < 10 ? "Tanker traffic is normal." : `Tanker traffic is ${Math.abs(c)}% ${c < 0 ? "below" : "above"} normal.`));
+        }
+        if (ais && ais.tankers_now) lines.push(stat("grey", `${ais.tankers_now} tankers in the area right now${ais.inbound ? `, ${ais.inbound} heading in` : ""}.`));
+        const means = nw.red || (p.change_pct != null && p.change_pct <= -15)
+          ? "If ships are stopped or slowed here, less oil reaches buyers and prices usually rise. Even threats can lift prices, because shipping and insurance get more expensive."
+          : "Nothing to act on now. This matters only if ships stop or slow down here.";
+        const top = nw.top ? `<p class="faint">Top story: <a href="${esc(nw.top.url)}" target="_blank" rel="noopener">${esc(nw.top.title)}</a></p>` : "";
+        return pop(p.name, `A narrow sea passage. About ${mbd(p.oil_mbd)} of oil sails through it. ${esc(p.note || "")}`,
+          lines.join("<br>"), means, top);
       }
-      case "Oil field":
-        return `<div class="pop"><h4>${esc(p.name)}</h4>${row("Country", p.country)}${row("Benchmark", p.benchmark === "brent" ? "Brent-linked" : p.benchmark === "wti" ? "WTI-linked" : "Other")}${row("Output (approx.)", p.mbd + " mb/d")}${p.note ? `<p>${esc(p.note)}</p>` : ""}</div>`;
+      case "Oil field": {
+        const bench = p.benchmark === "brent" ? "Its oil is priced like Brent, the world price, so trouble here moves Brent most."
+          : p.benchmark === "wti" ? "Its oil is priced like WTI, the US price, so trouble here moves WTI most." : "";
+        return pop(p.name, `An oil field in ${esc(country(p.country))}. It pumps about ${mbd(p.mbd)}, ${share(p.mbd)}. ${bench}`, "",
+          p.mbd >= 1 ? "A big field. If it stopped, the world would notice and prices would likely rise." : "A smaller field. On its own it rarely moves the world price.",
+          p.note ? `<p class="faint">${esc(p.note)}</p>` : "");
+      }
       case "Terminal / hub":
-        return `<div class="pop"><h4>${esc(p.name)}</h4>${row("Country", p.country)}${row("Benchmark", p.benchmark)}${p.note ? `<p>${esc(p.note)}</p>` : ""}</div>`;
+        return pop(p.name, `An oil port or hub in ${esc(country(p.country))}, where oil is stored or loaded onto tankers.`, "",
+          "If it is attacked or closed, oil can't leave, and prices usually rise until it reopens.", p.note ? `<p class="faint">${esc(p.note)}</p>` : "");
       case "Pipeline":
+        return pop(p.name, `A pipeline carrying about ${mbd(p.mbd)}.`, "", "If it is cut, that oil must find another way, which takes time and raises costs.", p.note ? `<p class="faint">${esc(p.note)}</p>` : "");
       case "Tanker route":
-        return `<div class="pop"><h4>${esc(p.name)}</h4>${row("Type", p.kind)}${row("Volume (approx.)", p.mbd + " mb/d")}${p.note ? `<p>${esc(p.note)}</p>` : ""}${p.kind === "Tanker route" ? "<p>Schematic route.</p>" : ""}</div>`;
+        return pop(p.name, `A main tanker route, carrying about ${mbd(p.mbd)}. The line is drawn roughly, not the exact path.`, "", "Delays on this route mean oil arrives later and costs more to ship.");
       case "Conflict event":
-        return `<div class="pop"><h4>${esc(p.what)} ${levelPill(p.level)}</h4>
-          ${row("Where", esc(p.place))}${row("Nearest oil asset", `${esc(p.near)} (${p.km} km)`)}
-          ${row("Actors", esc([p.actor1, p.actor2].filter(Boolean).join(" vs ")))}${row("Reports", p.mentions)}
-          ${p.headline ? `<p>${esc(p.headline)}</p>` : ""}<p><a href="${esc(p.url)}" target="_blank" rel="noopener">Open source article</a></p>
-          <p class="faint">GDELT machine-coded event: treat one report as a lead, several as a signal.</p></div>`;
+        return pop(`${p.what} near ${p.near}`, esc(p.plain || ""), stat(p.level, `<b>${p.level === "red" ? "Big news." : "Worth watching."}</b> ${p.mentions > 1 ? `Reported by ${p.mentions} sources.` : "One report so far."}`),
+          "", `<p class="faint">${p.headline ? `Article: ${esc(p.headline)}. ` : ""}<a href="${esc(p.url)}" target="_blank" rel="noopener">Read it</a></p>`);
       case "Sanctions": {
         const progs = JSON.parse(p.programs || "[]");
-        return `<div class="pop"><h4>${esc(p.name)}: sanctions</h4>${progs.map((x) => `<p>${levelPill(x.l)} ${esc(x.t)}<br><span class="faint">${esc(x.by)} · ${x.end ? "ends " + esc(x.end) + " (" + esc(x.s) + ")" : "open-ended"}</span></p>`).join("")}</div>`;
+        return pop(p.name, "This country's oil is under sanctions: rules that stop or limit who can buy, ship or insure it.",
+          progs.map((x) => stat(x.l, `${esc(x.t)} <span class="faint">(${esc(x.by)}, ${x.end ? "ends " + esc(x.end) : "no end date"})</span>`)).join("<br>"),
+          "Tougher sanctions can mean less oil on the market (prices up). Easing them means more oil (prices down). Often the oil still flows to China or India at a discount.");
       }
       case "Tanker":
-        return `<div class="pop"><h4>${esc(p.name || "Tanker " + p.mmsi)}</h4>${row("MMSI", p.mmsi)}${row("Speed", p.sog != null ? num(p.sog, 1) + " kn" : "–")}${row("Course", p.cog != null ? num(p.cog, 0) + "°" : "–")}${row("Destination", esc(p.destination))}${row("Type", p.tanker ? "Tanker" : "Type not yet received")}</div>`;
+        return pop(p.name || "Tanker", `An oil tanker${p.destination ? ` heading to ${esc(p.destination)}` : ""}${p.sog != null ? `, moving at ${num(p.sog, 0)} knots` : ""}.`, "", "One ship on its own does not move the price. Many ships stopping or turning around does.");
     }
     return "";
   }
@@ -296,6 +319,44 @@
     });
   }
 
+  /* ---------------- Now: the start page ---------------- */
+  renderers.now = async () => {
+    const n = await api("/api/now");
+    const L = n.lean, P = n.price;
+    const priceCard = P ? `<div class="card price">
+        <div class="lbl">Brent oil <span class="live ${P.live ? "on" : ""}">${esc(P.delay_note)}</span></div>
+        <div class="big">$${num(P.brent)} <span class="chg ${cls(P.brent_chg)}">${P.brent_chg == null ? "" : (P.brent_chg >= 0 ? "▲ " : "▼ ") + num(Math.abs(P.brent_chg), 1) + "% today"}</span></div>
+        ${P.brent_series.length > 5 ? Charts.sparkline(P.brent_series, P.brent_chg >= 0 ? "#34c759" : "#ff453a", 520, 60) : ""}
+        <div class="sub">US oil (WTI) $${num(P.wti)} ${P.wti_chg == null ? "" : `<span class="${cls(P.wti_chg)}">${P.wti_chg >= 0 ? "▲" : "▼"} ${num(Math.abs(P.wti_chg), 1)}%</span>`}</div>
+      </div>` : "";
+    const signal = (s) => `<div class="sig"><span class="arrow ${s.points}">${s.points === "up" ? "▲" : s.points === "down" ? "▼" : "●"}</span>
+      <div><b>${esc(s.name)}</b><p>${esc(s.why)}</p></div></div>`;
+    const story = (s) => `<details class="story ${s.level}"><summary><span class="dot ${s.level}"></span><div><div class="t">${esc(s.title)}</div>
+        <div class="m">${oilLine(s.bias, s.level)}<span class="faint">${ago(s.time)}${s.outlets > 1 ? ` · ${s.outlets} outlets` : ""}</span></div></div></summary>
+      <div class="explain"><p>${esc(s.plain)}</p>${s.watch ? `<p><b>Watch next</b> ${esc(s.watch)}</p>` : ""}${s.lesson ? `<div class="lesson"><b>From your books</b> ${esc(s.lesson.text)}</div>` : ""}
+      <div class="links"><a href="${esc(s.url)}" target="_blank" rel="noopener">Read the article</a></div></div></details>`;
+    const when = (t) => new Date(t * 1000).toLocaleString([], { weekday: "long", hour: "2-digit", minute: "2-digit" });
+    $("#now-body").innerHTML = `
+      <section class="hero ${L.tone}">
+        <div class="eyebrow">Right now</div>
+        <h1>${esc(L.word)}</h1>
+        <p class="lead">${L.up} of ${L.total} signals point to higher oil prices, ${L.down} to lower. Agreement is ${esc(L.strength)}.</p>
+        <p>${esc(L.idea)}</p>
+        ${n.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}
+      </section>
+      <div class="grid g2 top-cards">
+        ${priceCard}
+        <div class="card"><h3>Why</h3>${n.signals.map(signal).join("")}</div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>What's happening</h3>${n.stories.length ? n.stories.map(story).join("") : '<p class="muted">No big oil news in the last 24 hours.</p>'}
+          <a class="more-link" href="#news">All news ›</a></div>
+        <div class="card"><h3>Coming up</h3>${n.upcoming.length ? n.upcoming.map((e) => `<div class="up-ev"><span class="dot ${e.impact}"></span><div><b>${esc(e.title)}</b><div class="muted">${esc(when(e.time))}${e.estimate ? " (date is an estimate)" : ""}</div></div></div>`).join("") : '<p class="muted">Nothing important in the next 3 days.</p>'}
+          <a class="more-link" href="#calendar">Full calendar ›</a></div>
+      </div>
+      <p class="fine">Not financial advice. The signals are simple rules taken from your books and the basics of the oil market. They have not been tested on past prices yet (that is the next phase), so treat them as a summary, not a prediction. Updated ${ago(n.generated)}.</p>`;
+  };
+
   /* ---------------- news ---------------- */
   let newsLevel = "all";
   $$("#news-level button").forEach((b) => b.addEventListener("click", () => {
@@ -303,11 +364,9 @@
   }));
   $("#news-q").addEventListener("input", () => renderers.news());
   function newsItem(n) {
-    return `<div class="item ${n.level}">
-      <div class="t"><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a></div>
-      <div class="m"><span>${levelPill(n.level)}</span><span>${esc(n.category)}</span><span>${ago(n.time)}</span><span>${esc(n.publisher)}</span>
-      ${n.also > 1 ? `<span>${n.also} outlets</span>` : ""}<span class="bias ${n.bias}">${n.bias === "bullish" ? "▲ bullish oil" : n.bias === "bearish" ? "▼ bearish oil" : ""}</span></div>
-      ${n.level !== "green" ? `<div class="why">${esc(n.reason)}</div>` : ""}${brainNote(n.brain)}</div>`;
+    return `<details class="story ${n.level}"><summary><span class="dot ${n.level}"></span><div><div class="t">${esc(n.title)}</div>
+      <div class="m">${n.level === "green" ? '<span class="muted">Background</span>' : oilLine(n.bias, n.level)}<span class="faint">${ago(n.latest || n.time)} · ${esc(n.publisher)}${n.also > 1 ? ` · ${n.also} outlets` : ""}</span></div></div></summary>
+      ${explainBox(n.explain)}<div class="links"><a href="${esc(n.url)}" target="_blank" rel="noopener">Read the article</a></div></details>`;
   }
   renderers.news = async () => {
     const p = await api("/api/news");
@@ -315,8 +374,8 @@
     const q = $("#news-q").value.trim().toLowerCase();
     const list = items.filter((n) => (newsLevel === "all" || n.level === newsLevel) && (!q || n.title.toLowerCase().includes(q)));
     const c = (p.data && p.data.counts) || {};
-    $("#news-meta").innerHTML = `${c.red || 0} red · ${c.orange || 0} orange · ${c.green || 0} green · updated ${ago(p.updated)}`;
-    $("#news-list").innerHTML = list.length ? list.map(newsItem).join("") : '<div class="empty">No headlines match.</div>';
+    $("#news-meta").innerHTML = `${c.red || 0} big · ${c.orange || 0} worth watching · ${c.green || 0} background · updated ${ago(p.updated)}`;
+    $("#news-list").innerHTML = list.length ? list.slice(0, 120).map(newsItem).join("") : '<div class="empty">No headlines match.</div>';
   };
 
   /* ---------------- sanctions ---------------- */
@@ -384,7 +443,7 @@
         <div class="grid g3"><div class="stat"><div class="lbl">Money managers net</div><div class="big ${cls(L.managed_money_net)}">${signed(L.managed_money_net, 0)}</div><div class="sub">contracts · ${esc(L.date)}</div></div>
         <div class="stat"><div class="lbl">Change on week</div><div class="big ${cls(c.change_week)}">${signed(c.change_week, 0)}</div></div>
         <div class="stat"><div class="lbl">3-year percentile</div><div class="big">${c.percentile_3y}%</div><div class="gauge"><span style="width:100%"></span><i style="left:${c.percentile_3y}%"></i></div></div></div>
-        <div class="reading">${esc(c.reading)}</div>
+        <div class="verdict">${L.managed_money_net >= 0 ? "Hedge funds hold more bets on oil going <b>up</b> than down" : "Hedge funds hold more bets on oil going <b>down</b> than up"}, by ${int(Math.abs(L.managed_money_net))} contracts (each is 1,000 barrels). Last week they ${c.change_week >= 0 ? "added bullish bets" : "cut bullish bets"}. ${esc(c.reading)}</div>
         <div class="chart-box" id="cot-${k}" style="margin-top:10px"></div>
         <div class="faint" style="font-size:11.5px"><span style="color:#4cc2ff">━</span> money managers net &nbsp; <span style="color:#f5b041">━</span> producers net &nbsp; <span style="color:#8b9bb0">━</span> swap dealers net</div></div>`;
     }).join("") + `<div style="grid-column:span 2">${srcLine(p)}</div>`;
@@ -401,8 +460,23 @@
 
   /* ---------------- inventories ---------------- */
   renderers.inventories = async () => {
-    const p = await api("/api/eia");
+    const [p, apiPrev, cal] = await Promise.all([api("/api/eia"), api("/api/api-preview").catch(() => ({ items: [] })), api("/api/calendar").catch(() => ({ data: [] }))]);
     const d = p.data || {};
+    const nextEia = (cal.data || []).find((e) => e.title.startsWith("EIA weekly") && e.time_utc && Date.parse(e.time_utc) > Date.now());
+    const nextApi = (cal.data || []).find((e) => e.title.startsWith("API weekly") && e.time_utc && Date.parse(e.time_utc) > Date.now());
+    const hrs = nextEia ? (Date.parse(nextEia.time_utc) - Date.now()) / 3600000 : null;
+    const when = (e) => e ? new Date(e.time_utc).toLocaleString([], { weekday: "long", hour: "2-digit", minute: "2-digit" }) : "–";
+    const cv = d.crude && d.crude.verdict;
+    const apiTxt = (apiPrev.items || []).slice(0, 3).map((a) => `<div class="ev"><span class="time">${ago(a.time)}</span><span><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>${a.api_change_m != null ? ` <span class="tag">${a.api_change_m < 0 ? "draw" : "build"} ${Math.abs(a.api_change_m)} M</span>` : ""}</span></div>`).join("");
+    $("#inv-top").innerHTML = `
+      <div class="card"><h3>This week's crude number, in plain words</h3>
+        ${cv ? `<div class="verdict"><b>${esc(cv.plain)}</b><br>${esc(cv.reading)} <span class="bias ${cv.bias}">${cv.bias === "bullish" ? "▲ bullish" : cv.bias === "bearish" ? "▼ bearish" : "● neutral"}</span></div>` : '<div class="empty">Loading…</div>'}
+        <div class="faint" style="margin-top:8px;font-size:11.5px">"Normal" is the average change in the same week over the last 5 years. Analyst forecasts (the "consensus") are not available for free, so this is the portal's stand-in for "expected".</div></div>
+      <div class="card"><h3>Next report</h3>
+        <div class="countdown">${hrs == null ? "–" : hrs < 48 ? Math.floor(hrs) + " h " + Math.round((hrs % 1) * 60) + " min" : Math.round(hrs / 24) + " days"}</div>
+        <div class="muted">EIA: ${esc(when(nextEia))}${nextEia && nextEia.title.includes("holiday") ? " (moved for a US holiday)" : ""} · API preview: ${esc(when(nextApi))}</div>
+        ${hrs != null && hrs < 24 ? '<div class="warn">The report is close. Prices can jump within seconds and the first move often reverses. Consider not holding a position through it, or use a smaller size and a stop (fills can be worse than the screen price: slippage).</div>' : ""}
+        <h3 style="margin-top:12px">Latest API preview headlines</h3>${apiTxt || '<div class="faint">None in the news yet this week.</div>'}</div>`;
     const order = ["crude", "cushing", "spr", "gasoline", "distillate", "production", "refinery_util"];
     $("#inv-grid").innerHTML = order.filter((k) => d[k]).map((k) => {
       const s = d[k], f = s.five_year;
@@ -412,6 +486,7 @@
         <div class="stat"><div class="big">${isStock ? num(s.value / 1000, 1) + " M bbl" : num(s.value, s.unit === "percent" ? 1 : 0) + unit}</div>
         <div class="sub"><span class="${cls(s.change)}">${isStock ? signed(s.change / 1000, 2, " M") : signed(s.change, 1, unit)}</span> on week · ${esc(s.date)}</div>
         ${f ? `<div class="sub">${signed(f.vs_avg_pct, 1, "%")} vs 5-year average for this week</div>` : ""}</div>
+        ${s.verdict && s.verdict.reading ? `<div class="verdict">${k === "crude" ? "" : esc(s.verdict.plain) + " "}${esc(s.verdict.reading)}</div>` : ""}
         <div id="inv-${k}" style="margin-top:8px"></div></div>`;
     }).join("") + `<div style="grid-column:1/-1">${srcLine(p)}</div>`;
     for (const k of order) {
@@ -425,7 +500,7 @@
 
   /* ---------------- shock calculator ---------------- */
   let fear = "medium", shockTimer = null, shockMeta = null;
-  const sliders = { lost: [" mb/d", 1], days: [" days", 0], spare: [" mb/d", 1], spr: [" mb/d", 1] };
+  const sliders = { lost: [" million a day", 1], days: [" days", 0], spare: [" million a day", 1], spr: [" million a day", 1] };
   for (const k of Object.keys(sliders)) $("#s-" + k).addEventListener("input", () => { labelSliders(); queueShock(); });
   $$("#s-fear button").forEach((b) => b.addEventListener("click", () => { fear = b.dataset.v; $$("#s-fear button").forEach((x) => x.classList.toggle("on", x === b)); queueShock(); }));
   function labelSliders() { for (const [k, [u, d]] of Object.entries(sliders)) $("#s-" + k + "-v").textContent = num(+$("#s-" + k).value, d) + u; }
@@ -435,7 +510,7 @@
     const r = await api("/api/shock?" + q);
     const m = r.move_pct, pr = r.price;
     $("#shock-result").innerHTML = `
-      <div class="muted">Net loss after spare capacity and stocks: <b class="mono" style="color:var(--text)">${num(r.net_loss_mbd, 2)} mb/d</b> (${num(r.net_share_pct, 2)}% of world supply)</div>
+      <div class="muted">Oil still missing after OPEC and reserves help: <b style="color:var(--text)">${num(r.net_loss_mbd, 1)} million barrels a day</b> (${num(r.net_share_pct, 1)}% of the world's oil)</div>
       <div class="result-band">
         <div class="card"><div class="lbl muted">Low</div><div class="big mono up" style="font-size:20px">${signed(m.low, 0, "%")}</div>${pr ? `<div class="mono muted">$${num(pr.low)}</div>` : ""}</div>
         <div class="card" style="border-color:var(--accent)"><div class="lbl muted">Central (history)</div><div class="big mono up" style="font-size:26px">${signed(m.central, 0, "%")}</div>${pr ? `<div class="mono">Brent $${num(pr.central)}</div>` : ""}</div>
@@ -518,13 +593,31 @@
     $("#key-save").disabled = false;
   });
 
+  /* ---------------- beginner guides ---------------- */
+  function drawGuides() {
+    let closed = {};
+    try { closed = JSON.parse(localStorage.getItem("guides-closed") || "{}"); } catch (e) { /* private mode */ }
+    $$(".guide").forEach((g) => {
+      const G = (window.GUIDES || {})[g.dataset.guide];
+      if (!G) return;
+      g.innerHTML = `<details ${closed[g.dataset.guide] === false ? "open" : ""}><summary>${esc(G.title)}</summary><div class="body">
+        <dl>${G.points.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+        ${G.tip ? `<div class="tip">${esc(G.tip)}</div>` : ""}</div></details>`;
+      g.querySelector("details").addEventListener("toggle", (ev) => {
+        closed[g.dataset.guide] = !ev.target.open;
+        try { localStorage.setItem("guides-closed", JSON.stringify(closed)); } catch (e) { /* ignore */ }
+      });
+    });
+  }
+  drawGuides();
+
   /* ---------------- boot ---------------- */
   initMap();
   loadPrices(); loadAlerts();
   setInterval(loadPrices, 60000);
   setInterval(loadAlerts, 120000);
-  setInterval(() => current !== "map" && renderers[current] && renderers[current]().catch(() => {}), 300000);
+  setInterval(() => current !== "map" && renderers[current] && renderers[current]().catch(() => {}), 120000);
   window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (v && v !== current && (renderers[v] || v === "map")) show(v); });
   const start = location.hash.slice(1);
-  if (start && renderers[start]) show(start);
+  show(start && (renderers[start] || start === "map") ? start : "now");
 })();

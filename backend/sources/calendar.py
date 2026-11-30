@@ -18,6 +18,7 @@ from .sanctions import programs
 ET = ZoneInfo("America/New_York")
 UTC = dt.timezone.utc
 FOMC_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+EIA_SCHEDULE = "https://www.eia.gov/petroleum/supply/weekly/schedule.php"
 ECB_URL = "https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html"
 MONTHS = {m: i for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July",
                                        "August", "September", "October", "November", "December"], 1)}
@@ -71,25 +72,52 @@ def parse_ecb(text: str) -> list[dict]:
     return out
 
 
+def parse_eia_schedule(text: str) -> dict[str, tuple[str, int, int]]:
+    """Holiday weeks: normal Wednesday date -> (actual date, hour, minute) US Eastern."""
+    out = {}
+    plain = re.sub(r"<[^>]+>", "|", text)
+    for alt, hh, mm, ampm in re.findall(
+        r"\w+ \d{1,2}, \d{4}\s*\|[\s|]*(\w+ \d{1,2}, \d{4})\s*\|[\s|]*\w+day\s*\|[\s|]*(\d{1,2}):(\d{2})\s*([ap])\.m\.", plain):
+        day = dt.datetime.strptime(alt, "%B %d, %Y").date()
+        h = int(hh) % 12 + (12 if ampm == "p" else 0)
+        wed = day - dt.timedelta(days=(day.weekday() - 2) % 7)  # the Wednesday of that week
+        out[wed.isoformat()] = (day.isoformat(), h, int(mm))
+    return out
+
+
 def first_weekday(year: int, month: int, weekday: int) -> dt.date:
     d = dt.date(year, month, 1)
     return d + dt.timedelta(days=(weekday - d.weekday()) % 7)
 
 
-def recurring(start: dt.date, days: int = 75) -> list[dict]:
+RELEASE_TIP = ("Prices can jump or drop within seconds at the release, and the first move often reverses. "
+               "Many traders don't hold a position through it; if you do, use a smaller size and a stop "
+               "(it can still fill worse than your price: slippage).")
+
+
+def recurring(start: dt.date, days: int = 75, eia_shifts: dict | None = None) -> list[dict]:
+    eia_shifts = eia_shifts or {}
     out = []
     for i in range(days):
         d = start + dt.timedelta(days=i)
         wd = d.weekday()
-        if wd == 1:
-            out.append({"date": d.isoformat(), "time_utc": _utc(d, 16, 30), "title": "API weekly crude stocks",
-                        "category": "Inventories", "impact": "green", "confirmed": True,
-                        "note": "Industry estimate a day before the EIA. Moves a day later in US holiday weeks."})
         if wd == 2:
-            out.append({"date": d.isoformat(), "time_utc": _utc(d, 10, 30), "title": "EIA weekly petroleum status report",
-                        "category": "Inventories", "impact": "orange", "confirmed": True,
-                        "source": "https://www.eia.gov/petroleum/supply/weekly/schedule.php",
-                        "note": "Official US crude, gasoline and distillate stocks. Moves a day later in US holiday weeks."})
+            shift = eia_shifts.get(d.isoformat())
+            api_day = d - dt.timedelta(days=1)
+            if shift:  # holiday week: EIA moves to Thursday noon, API to Wednesday
+                eday = dt.date.fromisoformat(shift[0])
+                api_day = eday - dt.timedelta(days=1)
+                etime = _utc(eday, shift[1], shift[2])
+            else:
+                eday, etime = d, _utc(d, 10, 30)
+            if api_day >= start:
+                out.append({"date": api_day.isoformat(), "time_utc": _utc(api_day, 16, 30), "title": "API weekly crude stocks (preview)",
+                            "category": "Inventories", "impact": "green", "confirmed": not shift,
+                            "note": "The oil industry's own estimate, the evening before the EIA report. Treat it as a hint: the two often disagree."})
+            out.append({"date": eday.isoformat(), "time_utc": etime,
+                        "title": "EIA weekly petroleum status report" + (" (holiday week: moved)" if shift else ""),
+                        "category": "Inventories", "impact": "orange", "confirmed": True, "source": EIA_SCHEDULE,
+                        "note": "Official US oil stocks for the week that ended last Friday. " + RELEASE_TIP})
         if wd == 4:
             out.append({"date": d.isoformat(), "time_utc": _utc(d, 13, 0), "title": "Baker Hughes rig count",
                         "category": "Supply", "impact": "green", "confirmed": True,
@@ -134,7 +162,12 @@ async def refresh_calendar() -> None:
         events += parse_ecb((await fetch(ECB_URL, headers={"User-Agent": "Mozilla/5.0"})).text)
     except Exception as exc:  # noqa: BLE001
         notes.append(f"ECB page: {exc}")
-    events += recurring(today)
+    shifts = {}
+    try:
+        shifts = parse_eia_schedule((await fetch(EIA_SCHEDULE, headers={"User-Agent": "Mozilla/5.0"})).text)
+    except Exception as exc:  # noqa: BLE001
+        notes.append(f"EIA schedule: {exc}")
+    events += recurring(today, eia_shifts=shifts)
     events += sanction_deadlines(today)
     try:
         events += load_json("calendar_manual.json").get("events", [])

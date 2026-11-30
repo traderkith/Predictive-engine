@@ -2,7 +2,8 @@
 
 Feeds: GDELT article search (worldwide news, 15 min), Google News RSS
 searches, EIA "Today in Energy". The classification rules live in
-backend/classify.py. The mega brain adds matching book rules.
+backend/classify.py. backend/explain.py adds a plain-language explanation
+and the matching lesson from the books.
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 
-from ..brain import brain
+from ..explain import explain_news
 from ..classify import classify
 from ..core import fetch, log, store
 
@@ -28,9 +29,19 @@ GOOGLE_QUERIES = [
     "oil sanctions Russia OR Iran OR Venezuela when:2d",
     "refinery OR pipeline OR terminal drone strike when:2d",
     "Strait of Hormuz OR Red Sea shipping when:2d",
+    '"American Petroleum Institute" OR "API data" crude inventories when:3d',
 ]
 EIA_RSS = "https://www.eia.gov/rss/todayinenergy.xml"
 OIL_FILTER = re.compile(r"oil|crude|opec|brent|wti|tanker|refin|pipeline|barrel|petrol|hormuz|red sea|energy|lng|gas", re.I)
+
+
+def looks_back(title: str, year: int | None = None) -> bool:
+    """True when a headline is about an older year ("refinery output in 2024"),
+    not about something happening now."""
+    year = year or dt.date.today().year
+    # "highest since 2022" is still news about today, so skip years after since/than/from
+    years = [int(y) for y in re.findall(r"(?<!since )(?<!than )(?<!from )\b(19[5-9]\d|20\d\d)\b", title.lower())]
+    return bool(years) and max(years) < year
 
 
 def _norm(title: str) -> str:
@@ -151,6 +162,8 @@ async def refresh_news() -> None:
         v = classify(it["title"], it["summary"])
         it.update({"id": key, "level": v.level, "category": v.category, "bias": v.bias,
                    "reason": v.reason, "score": v.score})
+        if looks_back(it["title"]):  # a look back at an older year, not news about today
+            it.update({"level": "green", "reason": "About an earlier year, not about today."})
         seen[key] = it
         clusters.append((words, it))
     news = list(seen.values())
@@ -160,8 +173,7 @@ async def refresh_news() -> None:
     news.sort(key=lambda n: -n.get("latest", n["time"]))
     news = news[:300]
     for n in news:
-        if n["level"] != "green":
-            n["brain"] = brain().match(n["title"], limit=2)
+        n["explain"] = explain_news(n["title"], n["category"], n["bias"], n["level"])
     counts = {lvl: sum(1 for n in news if n["level"] == lvl) for lvl in ("red", "orange", "green")}
     if errors:
         log.info("news partial: %s", errors)

@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .brain import brain
+from .explain import explain_event
 from .core import DATA, ROOT, WEB, Job, env, run_job, store
 from .geo import assets
 from .shock import PRESETS, calculate, cases
@@ -162,6 +163,30 @@ async def save_keys(request: Request, payload: dict = Body(...)):
     return {"saved": sorted(updates)}
 
 
+@app.get("/api/now")
+def now_page():
+    from .summary import now
+    return now()
+
+
+@app.get("/api/summary")
+def summary():
+    from .summary import build
+    return {"items": build()}
+
+
+@app.get("/api/api-preview")
+def api_preview():
+    """Headlines about the American Petroleum Institute's Tuesday stock numbers."""
+    from .sources.eia import parse_api_headline
+    items = []
+    for n in (store.get("news").data or {}).get("items", []):
+        if re.search(r"american petroleum institute|\bAPI\b", n["title"]) and re.search(r"crude|inventor|stock", n["title"], re.I):
+            items.append({**{k: n[k] for k in ("title", "url", "time", "publisher")}, **parse_api_headline(n["title"])})
+    items.sort(key=lambda i: -i["time"])
+    return {"items": items[:6]}
+
+
 @app.get("/api/assets")
 def get_assets():
     a = assets()
@@ -196,11 +221,12 @@ def brain_search(q: str = Query("", max_length=300), limit: int = Query(12, le=5
 def alerts():
     """The right-hand feed: red and orange items from every source, newest first."""
     items = []
+    recent = time.time() - 36 * 3600
     for n in (store.get("news").data or {}).get("items", []):
-        if n["level"] in ("red", "orange"):
+        if n["level"] in ("red", "orange") and n.get("latest", n["time"]) >= recent:
             items.append({"kind": "news", "level": n["level"], "time": n["time"], "title": n["title"],
                           "reason": n["reason"], "bias": n["bias"], "url": n["url"], "publisher": n["publisher"],
-                          "category": n["category"], "brain": n.get("brain", [])})
+                          "category": n["category"], "explain": n.get("explain"), "outlets": n.get("also", 1)})
     for s in store.get("straits").data or []:
         if s.get("level") in ("red", "orange") and s.get("latest_date"):
             items.append({"kind": "strait", "level": s["level"], "time": timegm(time.strptime(s["latest_date"], "%Y-%m-%d")),
@@ -210,8 +236,9 @@ def alerts():
         if e["level"] == "red":
             t = timegm(time.strptime(e["date_added"], "%Y%m%d%H%M%S"))
             items.append({"kind": "event", "level": "red", "time": t,
-                          "title": f"{e['what']} near {e['near']} ({e['km']} km)",
-                          "reason": e["headline"] or e["place"], "url": e["url"], "bias": "bullish",
+                          "title": f"{e['what']} reported near {e['near']}",
+                          "reason": e["place"], "headline": e["headline"], "url": e["url"], "bias": "bullish",
+                          "plain": explain_event(e["what"], e["near"], e["km"], e["level"]),
                           "category": "Conflict", "lon": e["lon"], "lat": e["lat"]})
     items.sort(key=lambda i: -i["time"])
     return {"items": items[:150]}
