@@ -128,7 +128,7 @@
     { id: "lanes", label: "Tanker routes", sub: "Thicker means more oil", shape: "line", color: "#2ec4b6", on: true, layers: ["lanes-glow", "lanes"] },
     { id: "fields", label: "Oil fields", sub: "Yellow: priced like Brent. Blue: priced like WTI (US).", shape: "dot", color: "#f5b041", on: true, layers: ["fields"] },
     { id: "sanctions", label: "Countries under sanctions", sub: "", shape: "area", color: "#ff4d4f55", on: true, layers: ["sanctions-fill"] },
-    { id: "ships", label: "Tankers right now", sub: "Live positions near the straits", shape: "dot", color: "#4cc2ff", on: true, layers: ["ships"] },
+    { id: "ships", label: "Tankers right now", sub: "Live positions near the straits and in the Baltic", shape: "dot", color: "#4cc2ff", on: true, layers: ["ships"] },
     { id: "pipelines", label: "Pipelines", sub: "", shape: "dash", color: "#b388eb", on: false, layers: ["pipelines"] },
     { id: "terminals", label: "Export ports", sub: "Where oil is loaded onto ships", shape: "ring", color: "#e6edf3", on: false, layers: ["terminals"] },
   ];
@@ -683,7 +683,7 @@
 
   /* ---------------- sources ---------------- */
   const NAMES = { prices: "Brent and WTI prices", curve: "Futures curve", events: "Conflict events (GDELT)", news: "News", cot: "COT positioning",
-    eia: "US inventories (EIA)", calendar: "Calendar", ofac: "OFAC sanctions actions", straits: "Strait transits (IMF PortWatch)", ships: "Live tankers (aisstream)", opec_production: "OPEC+ production (EIA)", lab: "Strategy test lab (history)" };
+    eia: "US inventories (EIA)", calendar: "Calendar", ofac: "OFAC sanctions actions", straits: "Strait transits (IMF PortWatch)", ships: "Live tankers (aisstream + Digitraffic)", opec_production: "OPEC+ production (EIA)", lab: "Strategy test lab (history)" };
   renderers.sources = async () => {
     const s = await api("/api/status");
     $("#src-table").innerHTML = `<thead><tr><th></th><th>Feed</th><th>Source</th><th>Freshness</th><th>Last update</th><th>Notes</th></tr></thead><tbody>${
@@ -695,7 +695,7 @@
     $("#k-eia").innerHTML = mark(k.eia); $("#k-ais").innerHTML = mark(k.aisstream); $("#k-ig").innerHTML = mark(k.ig);
     $("#keys").innerHTML = `
       <div class="ev"><span class="dot ${k.eia ? "green" : "grey"}"></span><span><b>EIA key</b> ${k.eia ? "added" : "not added"}: unlocks OPEC+ production by country. Free in one minute at <a href="https://www.eia.gov/opendata/register.php" target="_blank" rel="noopener">eia.gov/opendata</a>.</span></div>
-      <div class="ev"><span class="dot ${k.aisstream ? "green" : "grey"}"></span><span><b>aisstream.io key</b> ${k.aisstream ? "added" : "not added"}: live tankers near the straits. Free at <a href="https://aisstream.io" target="_blank" rel="noopener">aisstream.io</a>.</span></div>
+      <div class="ev"><span class="dot ${k.aisstream ? "green" : "grey"}"></span><span><b>aisstream.io key</b> ${k.aisstream ? "added" : "not added"}: live tankers near the straits until 31 December 2026, when aisstream.io shuts down. Baltic tankers (Finland's free Digitraffic) and daily strait counts (IMF PortWatch) need no key and keep working.</span></div>
       <div class="ev"><span class="dot ${k.ig ? "green" : "grey"}"></span><span><b>IG demo API</b> ${k.ig ? "added" : "not added"}: real-time Brent and WTI instead of 15-minute delayed prices.</span></div>
       <div class="faint" style="margin-top:6px">Paste keys in the box at the top of this page.</div>`;
   };
