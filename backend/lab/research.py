@@ -449,6 +449,55 @@ def build(m: Market) -> list[Hypothesis]:
                         "If the US 10-year yield rose more than 0.5 points over 3 months, buy; fell more than 0.5, sell. Hold 4 weeks.",
                         "Rising yields usually mean faster growth and inflation, both good for oil demand.",
                         ["AOF-0046"], 20, None, sig))
+
+    # ---------------- Volatility desk (round 4): the oil "fear index" OVX, daily since 2007
+    ovx_rows = history.load("ovx")
+    if ovx_rows:
+        ovx = daily_asof(p, ovx_rows, 1)
+        fear = {}
+        for i in range(500, n):
+            w = [v for v in ovx[i - 500:i] if v is not None]
+            if ovx[i] is None or len(w) < 400:
+                continue
+            top = sorted(w)[int(len(w) * 0.9)]
+            peak = max(v for v in ovx[i - 10:i + 1] if v is not None)
+            fear[i] = 1 if peak >= top and ovx[i] <= 0.9 * peak else 0
+        H.append(Hypothesis("ovx_fear_fade", "Volatility", "Buy when oil panic starts to fade",
+                            "When the oil fear index (OVX) has been in its highest 10% of the last 2 years and then drops 10% "
+                            "below its 10-day peak, buy. Stop 2x the average daily move. Hold 4 weeks.",
+                            "Panic sellers pay too much for protection; once fear peaks, prices tend to recover (volatility "
+                            "risk premium, Pedersen; Crude Volatility).", ["CV-0059", "EI"], 20, 2.0, crossings(fear)))
+        calm = {}
+        for i in range(252, n):
+            w = [v for v in ovx[i - 252:i] if v is not None]
+            if ovx[i] is not None and len(w) > 200 and ovx[i] < sorted(w)[len(w) // 2]:
+                look = px[i - 55:i]
+                d = 1 if px[i] > max(look) else -1 if px[i] < min(look) else 0
+                if d:
+                    calm[i] = d
+        H.append(Hypothesis("donchian55_calm", "Volatility", "55-day breakout in a calm market",
+                            "Same 55-day breakout, but only when the oil fear index is below its 1-year median. Stop 2x the "
+                            "average daily move. Hold 4 weeks.",
+                            "Breakouts from calm markets start trends; breakouts in panics often reverse (Clenow, Carver).",
+                            ["MWSM-0004", "VB-0028"], 20, 2.0, calm))
+
+    # ---------------- Supply desk (round 4): US drilling rigs (Baker Hughes count via EIA, monthly)
+    rigs = history.load("rigs")
+    if rigs:
+        rsig = {}
+        for k in range(6, len(rigs)):
+            ch = rigs[k][1] / rigs[k - 6][1] - 1
+            if abs(ch) > 0.15:
+                m0 = dt.date.fromisoformat(rigs[k][0])
+                nxt = (m0.replace(day=28) + dt.timedelta(days=4)).replace(day=8).isoformat()
+                i = p.at_or_after(nxt)
+                if i is not None:
+                    rsig[i] = 1 if ch < 0 else -1
+        H.append(Hypothesis("rigs", "Supply", "Drilling collapse or boom",
+                            "If the number of US oil rigs fell more than 15% over 6 months, buy early the next month; if it rose "
+                            "more than 15%, sell. Hold 3 months.",
+                            "Fewer rigs today means less shale oil 6 to 12 months later; a drilling boom means a supply wave "
+                            "(Oil Trading Manual, Crude Volatility).", ["OTM-0141", "CV-0105"], 60, None, rsig))
     return H
 
 

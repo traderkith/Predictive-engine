@@ -33,3 +33,14 @@ def test_futures_index_rolls_without_jumps():
     big = [m.p.dates[i + 1][:4] for i, j in enumerate(jumps) if j > 0.15]
     # only the real crash days (1991 Gulf war, April 2020 negative oil), no monthly roll artefacts
     assert set(big) <= {"1991", "2020"} and len(big) <= 8
+
+
+def test_vol_scale_shrinks_in_wild_markets():
+    from backend.lab import engine, playbook, research
+    import math
+    calm = [100 * math.exp(0.002 * (1 if k % 2 else -1)) for k in range(200)]
+    wild = [100 * math.exp(0.05 * (1 if k % 2 else -1)) for k in range(200)]
+    d = [f"2020-01-{k:03d}" for k in range(200)]
+    sc = playbook.vol_scale(research.Market._with_atr(engine.Prices(d, calm)))
+    sw = playbook.vol_scale(research.Market._with_atr(engine.Prices(d, wild)))
+    assert sc[-1] == 2.0 and sw[-1] < 0.5

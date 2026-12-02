@@ -38,7 +38,12 @@ SERIES = {
     "us_output": "WCRFPUS2w",       # US crude production, thousand barrels a day, weekly
 }
 # Markets that move with oil (Yahoo Finance daily history, free, no key)
-YAHOO = {"dxy": "DX-Y.NYB", "spx": "^GSPC", "vix": "^VIX", "tnx": "^TNX"}
+YAHOO = {"dxy": "DX-Y.NYB", "spx": "^GSPC", "vix": "^VIX", "tnx": "^TNX",
+         "ovx": "^OVX"}   # OVX: the oil "fear index" (options-implied volatility of oil), daily since 2007
+# Monthly series EIA republishes from other agencies
+EIA_MONTHLY = {
+    "rigs": "https://www.eia.gov/dnav/ng/hist_xls/E_ERTRRO_XR0_NUS_Cm.xls",  # US crude oil rigs (Baker Hughes), monthly
+}
 YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
 # Geopolitical Risk index (Caldara and Iacoviello, Federal Reserve Board): counts newspaper
 # articles about wars, terrorism and tensions. Daily since 1985 and monthly per country.
@@ -138,6 +143,14 @@ async def download() -> list[str]:
             r = await fetch(EIA_XLS.format(code=code), headers={"User-Agent": "Mozilla/5.0"})
             rows = parse_xls(r.content)
             if len(rows) < 500:
+                raise ValueError(f"only {len(rows)} rows")
+            _write(name, ["date", "value"], rows)
+        except Exception as exc:  # noqa: BLE001
+            notes.append(f"{name}: {exc}")
+    for name, url in EIA_MONTHLY.items():
+        try:
+            rows = parse_xls((await fetch(url, headers={"User-Agent": "Mozilla/5.0"})).content)
+            if len(rows) < 300:
                 raise ValueError(f"only {len(rows)} rows")
             _write(name, ["date", "value"], rows)
         except Exception as exc:  # noqa: BLE001

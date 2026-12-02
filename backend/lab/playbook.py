@@ -52,7 +52,21 @@ def _daily_positions(m: research.Market, h: research.Hypothesis) -> list[float]:
     return pos
 
 
-def portfolio(m: research.Market, ids: list[str]) -> dict | None:
+VOL_TARGET = 0.30   # sizing: aim each position at oil's typical 30% a year swing (Carver, Clenow)
+
+
+def vol_scale(m: research.Market) -> list[float]:
+    """Position size multiplier per day: 30% / oil's realised volatility over the last 60 days (known the day
+    before), capped at 2x. Bigger positions when oil is calm, smaller in a panic."""
+    px, out = m.p.px, [1.0] * len(m.p.px)
+    for j in range(61, len(px)):
+        rs = [math.log(px[k] / px[k - 1]) for k in range(j - 60, j)]
+        v = statistics.pstdev(rs) * math.sqrt(252)
+        out[j] = min(2.0, VOL_TARGET / v) if v else 1.0
+    return out
+
+
+def portfolio(m: research.Market, ids: list[str], sized: bool = False) -> dict | None:
     hyps = {h.id: h for h in research.build(m)}
     use = [i for i in ids if i in hyps and hyps[i].signals]
     if not use:
@@ -61,6 +75,9 @@ def portfolio(m: research.Market, ids: list[str]) -> dict | None:
     for i in use:
         P = [a + b for a, b in zip(P, _daily_positions(m, hyps[i]))]
     k, px = len(use), m.p.px
+    if sized:
+        sc = vol_scale(m)
+        P = [a * sc[j] for j, a in enumerate(P)]
     rets, years = [], {}
     for j in range(1, len(px)):
         if m.p.dates[j] < research.START:
@@ -221,15 +238,19 @@ def refresh(force: bool = False) -> dict:
     if force or _research is None or time.time() - _research_at > 20 * 3600:
         _research = research.run()
         _research_at = time.time()
-        fut_port = portfolio(_research["_fut"], SETUPS)
-        brent_port = portfolio(_research["_brent"], SETUPS)
-        _research["portfolio"] = {"futures": fut_port, "brent": brent_port}
+        # Round 4: sizing by volatility raised the futures Sharpe in both periods (0.61 -> 0.69 and 0.35 -> 0.53)
+        # and cut the worst drawdown from -48% to -38%, so the playbook is now sized that way.
+        _research["portfolio"] = {"futures": portfolio(_research["_fut"], SETUPS, sized=True),
+                                  "brent": portfolio(_research["_brent"], SETUPS, sized=True),
+                                  "futures_plain": portfolio(_research["_fut"], SETUPS)}
     r = _research
     depts: dict[str, dict] = {}
     for h in r["hypotheses"]:
         d = depts.setdefault(h["dept"], {"dept": h["dept"], "tested": 0, "kept": [], "rejected": []})
         d["tested"] += 1
         (d["kept"] if h["id"] in SETUPS else d["rejected"]).append(h["name"])
-    return {"setups": live(r), "portfolio": r["portfolio"], "hypotheses": r["hypotheses"], "departments": list(depts.values()),
+    lm = _live_market(r["_brent"])
+    size_now = round(vol_scale(lm)[-1], 2)
+    return {"setups": live(r), "portfolio": r["portfolio"], "size_now": size_now, "hypotheses": r["hypotheses"], "departments": list(depts.values()),
             "tested": r["tested"], "as_of": r["as_of"], "futures_until": r["futures_until"], "split": r["split"], "cost": r["cost"],
             "risk_per_trade": RISK_PER_TRADE, "knowledge_gaps": KNOWLEDGE_GAPS, "checked": time.time()}

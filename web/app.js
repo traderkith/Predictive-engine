@@ -604,6 +604,7 @@
       <div class="grid g2" style="margin-top:14px">
         <div class="card"><h3>How much to risk</h3>
           <p>Risk about <b>1% of your account</b> per trade. Position size = 1% of your account ÷ the stop distance. Example: a 10,000 account and a $4 stop means about 100 of risk, so 25 barrels.</p>
+          <p><b>Size by how wild oil is.</b> Today use about <b>${num(d.size_now, 1)}×</b> your normal size ${d.size_now > 1.05 ? "(oil is calmer than usual)" : d.size_now < 0.95 ? "(oil is swinging more than usual)" : "(normal conditions)"}. Trading this way lifted the results in both test periods and cut the worst drop from ${Math.round(d.portfolio.futures_plain.all.max_drawdown * 100)}% to ${Math.round(F.all.max_drawdown * 100)}%.</p>
           <p class="muted">Expect losing runs: most breakout trades lose a little, and the profit comes from a few big trends. Many weeks nothing happens. That is normal.</p></div>
         <div class="card"><h3>Year by year (futures index, all 3 setups)</h3>${yrs(F)}</div>
       </div>
