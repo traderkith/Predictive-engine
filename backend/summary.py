@@ -59,7 +59,7 @@ def _tested(sig: list[dict]) -> list[dict]:
     """Add what the test lab found about each signal's rule."""
     rules = {r["id"]: r for r in _lab().get("rules", [])}
     for s in sig:
-        r = rules.get(TESTED.get(s["name"], ""))
+        r = rules.get(s.get("lab_id") or TESTED.get(s["name"], ""))
         if r and r.get("score"):
             sc = r["score"]
             s["tested"] = {"verdict": r["verdict"], "label": VERDICT_WORDS.get(r["verdict"], ""),
@@ -102,6 +102,8 @@ def signals() -> list[dict]:
         out.append({"name": "Big news", "points": "none", "why": "No big oil news today."})
 
     c = (store.get("curve").data or {}).get("brent")
+    if not c:
+        out.append(_waiting("Supply right now", "curve", "futures prices"))
     if c:
         if c["shape"] == "backwardation":
             out.append({"name": "Supply right now", "points": "up",
@@ -111,6 +113,8 @@ def signals() -> list[dict]:
                         "why": f"Oil in 6 months costs ${abs(c['m1_m6']):.0f} more than oil now: there is plenty of oil today."})
 
     eia = (store.get("eia").data or {}).get("crude")
+    if not eia:
+        out.append(_waiting("US oil stocks", "eia", "the weekly EIA stock report"))
     if eia and eia.get("verdict"):
         v = eia["verdict"]
         out.append({"name": "US oil stocks", "points": {"bullish": "up", "bearish": "down"}.get(v["bias"], "none"),
@@ -140,13 +144,48 @@ def signals() -> list[dict]:
         s = low[0]
         out.append({"name": "Tanker traffic", "points": "up",
                     "why": f"Fewer tankers than normal through {s['name']} ({s['change_pct']:+.0f}%)."})
+    out.extend(_lab_signals())
     return _tested(out)
+
+
+# Plain words for the tested rules from the test lab, when they are active today.
+LAB_WHY = {
+    "season": {1: "Spring: fuel demand builds towards the summer driving season.",
+               -1: "Autumn: fuel demand usually eases after the summer."},
+    "crack": {1: "Refiners' margins on petrol and diesel rose over the last 4 weeks, so they want more crude.",
+              -1: "Refiners' margins on petrol and diesel fell over the last 4 weeks, so they want less crude."},
+    "breakout": {1: "Brent just broke above its highest price of the last 4 weeks.",
+                 -1: "Brent just broke below its lowest price of the last 4 weeks."},
+    "flow_trend": {1: "Hedge funds are adding bets on rising oil, and the long trend points up too.",
+                   -1: "Hedge funds are cutting bets on rising oil, and the long trend points down too."},
+}
+
+
+def _lab_signals() -> list[dict]:
+    """Tested rules that beat (or nearly beat) chance and are switched on today."""
+    out = []
+    for r in _lab().get("rules", []):
+        if r["id"] not in LAB_WHY or r["verdict"] not in ("works", "promising"):
+            continue
+        d = r.get("today")
+        if d in (1, -1):
+            out.append({"name": r["name"], "points": "up" if d > 0 else "down", "why": LAB_WHY[r["id"]][d], "lab_id": r["id"]})
+        else:
+            out.append({"name": r["name"], "points": "none", "why": "Not switched on right now.", "lab_id": r["id"]})
+    return out
+
+
+def _waiting(name: str, key: str, what: str) -> dict:
+    e = store.get(key)
+    why = (f"Could not load {what} yet ({e.error}). It retries on its own." if e.error
+           else f"Waiting for {what}. This loads within a minute after the portal starts.")
+    return {"name": name, "points": "none", "why": why, "waiting": True}
 
 
 def lean(sig: list[dict]) -> dict:
     up = [s for s in sig if s["points"] == "up"]
     down = [s for s in sig if s["points"] == "down"]
-    total = len(sig) or 1
+    total = len([s for s in sig if not s.get("waiting")]) or 1
     if len(up) >= len(down) + 2:
         word, tone = "Leaning up", "up"
     elif len(down) >= len(up) + 2:
@@ -163,7 +202,7 @@ def lean(sig: list[dict]) -> dict:
                 "over buying, with a stop-loss.")
     else:
         idea = "The signals disagree. The usual choice is to wait, or trade smaller."
-    return {"word": word, "tone": tone, "up": len(up), "down": len(down), "total": len(sig),
+    return {"word": word, "tone": tone, "up": len(up), "down": len(down), "total": total,
             "strength": strength, "idea": idea}
 
 
