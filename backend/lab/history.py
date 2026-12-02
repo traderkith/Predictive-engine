@@ -27,6 +27,8 @@ SERIES = {
     "fut1": "RCLC1d",     # WTI futures, nearest month
     "fut4": "RCLC4d",     # WTI futures, 4th month
     "stocks": "WCESTUS1w",  # US crude stocks excl. SPR, thousand barrels, weekly
+    "gasoline": "EER_EPMRU_PF4_Y35NY_DPGd",  # New York Harbor gasoline spot, $/gallon, daily
+    "heating": "EER_EPD2F_PF4_Y35NY_DPGd",   # New York Harbor heating oil spot, $/gallon, daily
 }
 COT_URL = "https://publicreporting.cftc.gov/resource/72hh-3qpy.json"
 WTI_CODE = "067651"
@@ -45,13 +47,14 @@ def parse_xls(content: bytes) -> list[tuple[str, float]]:
     return out
 
 
-def parse_cot(rows: list[dict]) -> list[tuple[str, float, float, float]]:
-    """-> (date, open interest, managed money long, managed money short), oldest first."""
+def parse_cot(rows: list[dict]) -> list[tuple[str, float, float, float, float, float]]:
+    """-> (date, open interest, hedge fund long, hedge fund short, producer long, producer short), oldest first."""
     out = []
     for r in rows:
         try:
             out.append((r["report_date_as_yyyy_mm_dd"][:10], float(r["open_interest_all"]),
-                        float(r["m_money_positions_long_all"]), float(r["m_money_positions_short_all"])))
+                        float(r["m_money_positions_long_all"]), float(r["m_money_positions_short_all"]),
+                        float(r["prod_merc_positions_long"]), float(r["prod_merc_positions_short"])))
         except (KeyError, TypeError, ValueError):
             continue
     out.sort()
@@ -83,11 +86,12 @@ async def download() -> list[str]:
     try:
         r = await fetch(COT_URL, params={
             "cftc_contract_market_code": WTI_CODE, "$limit": "5000", "$order": "report_date_as_yyyy_mm_dd",
-            "$select": "report_date_as_yyyy_mm_dd,open_interest_all,m_money_positions_long_all,m_money_positions_short_all"})
+            "$select": "report_date_as_yyyy_mm_dd,open_interest_all,m_money_positions_long_all,m_money_positions_short_all,"
+                       "prod_merc_positions_long,prod_merc_positions_short"})
         rows = parse_cot(r.json())
         if len(rows) < 300:
             raise ValueError(f"only {len(rows)} rows")
-        _write("cot", ["date", "open_interest", "mm_long", "mm_short"], rows)
+        _write("cot", ["date", "open_interest", "mm_long", "mm_short", "prod_long", "prod_short"], rows)
     except Exception as exc:  # noqa: BLE001
         notes.append(f"cot: {exc}")
     return notes

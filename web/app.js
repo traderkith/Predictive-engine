@@ -576,7 +576,7 @@
       const cases = x.cases ? `<table class="tbl cases"><thead><tr><th>Date</th><th>Event</th><th class="num">Brent ${weeks(x.weeks)} later</th><th>Rule right?</th></tr></thead><tbody>${
         x.cases.map((c) => `<tr><td class="mono">${esc(c.date)}</td><td>${esc(c.name)}</td><td class="num ${c.move >= 0 ? "up" : "down"}">${c.move == null ? "not yet" : spct(c.move)}</td><td>${c.move == null ? "" : c.move * c.dir > 0 ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>` : "";
       return `<div class="rule">
-        <h4>${esc(x.name)} <span class="verdict ${x.verdict}">${VERDICT[x.verdict]}</span></h4>
+        <h4>${esc(x.name)} <span class="verdict ${x.verdict}">${VERDICT[x.verdict]}</span>${x.round === 2 ? '<span class="faint" style="font-size:12px">Round 2</span>' : ""}</h4>
         <p>${esc(x.idea)}</p>${facts}
         <div class="today">${today}</div>
         <details><summary>How it was tested</summary><p>${esc(x.how)}</p><p>${esc(x.verdict_text)}</p>

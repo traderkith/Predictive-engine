@@ -41,7 +41,8 @@ def test_seasonal_norm_uses_same_week_in_past_years():
 def test_full_run_on_saved_history():
     r = engine.run()
     ids = {x["id"] for x in r["rules"]}
-    assert {"trend200", "curve", "stocks_level", "cot_crowded", "ev_war", "ev_opec_cut"} <= ids
+    assert {"trend200", "curve", "stocks_level", "cot_crowded", "ev_war", "ev_opec_cut",
+            "crack", "season", "breakout", "producers", "flow_trend"} <= ids
     assert all(x["score"] for x in r["rules"])
     assert r["walk_forward"]["calls"] > 50
     assert history.as_of("brent") >= "2026-01-01"

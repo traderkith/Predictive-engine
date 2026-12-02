@@ -75,7 +75,7 @@ Python FastAPI backend (`backend/`), plain HTML/JS front end with MapLibre GL (`
 
 ## Test lab
 
-The **Test lab** tab tests the books' rules on free oil history (EIA Brent since 1987, US crude stocks, WTI futures curve to April 2024, CFTC hedge fund positions since 2006). Each rule gets a plain score: how often it was right, against chance, in older and recent years. The **Now** page uses only the rules that passed for its "history-tested odds", and says so when the method itself has not proved an edge yet.
+The **Test lab** tab tests the books' rules on free oil history (EIA Brent since 1987, New York petrol and heating oil prices, US crude stocks, WTI futures curve to April 2024, CFTC hedge fund positions since 2006). Each rule gets a plain score: how often it was right, against chance, in older and recent years. The **Now** page uses only the rules that passed for its "history-tested odds", and says so when the method itself has not proved an edge yet.
 
 - Code: `backend/lab/` (no extra service; it runs once a day inside the portal).
 - Saved history: `data/lab/history/` (newer copies go to `cache/lab/`).

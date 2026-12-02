@@ -60,6 +60,7 @@ class Rule:
     obs: list[tuple[int, int]] = field(default_factory=list)   # (price index, +1 up / -1 down)
     labels: dict[int, str] = field(default_factory=dict)       # event names by index
     combine: bool = False  # used in the combined 4-week odds
+    round: int = 1         # 1 = classic rules, 2 = second batch (declared before testing)
 
 
 def _add_days(day: str, n: int) -> str:
@@ -150,7 +151,7 @@ def stocks_signals(p: Prices, stocks: list[tuple]) -> tuple[list, list, dict]:
 
 def cot_signals(p: Prices, cot: list[tuple]) -> tuple[list, list, dict]:
     crowd, flow, latest = [], [], {}
-    nets = [(d, (l - s) / oi) for d, oi, l, s in cot if oi]
+    nets = [(r[0], (r[2] - r[3]) / r[1]) for r in cot if r[1]]
     for k in range(156, len(nets)):
         window = [x[1] for x in nets[k - 155:k + 1]]
         pct = 100 * sum(1 for x in window if x <= nets[k][1]) / len(window)
@@ -337,6 +338,100 @@ def build_rules(p: Prices) -> tuple[list[Rule], dict]:
                 live["events"].append({"rule": f"ev_{typ}", "name": e["name"], "date": e["date"], "dir": d})
         rules.append(Rule(f"ev_{typ}", name, idea, how, books, h, "event", "2010-01-01", sorted(obs), labels))
 
+
+    # ---------------- round 2: declared up front, tested once (Dec 2026) ----------------
+    gas, heat = dict(history.load("gasoline")), dict(history.load("heating"))
+    crack = {}
+    for i, d in enumerate(p.dates):
+        if d in gas and d in heat:
+            crack[i] = (2 * gas[d] + heat[d]) * 42 / 3 - p.px[i]   # 3-2-1 margin, $ per barrel of crude
+    crack_dir = {i: (1 if crack[i] > crack[i - 20] else -1) for i in crack if i - 20 in crack}
+    rules.append(Rule("crack", "Fuel margins rising",
+                      "When refiners earn more from making petrol and diesel, they want more crude, which should pull crude up.",
+                      "Every 4 weeks since 1987: did the refiner margin (2 parts petrol + 1 part heating oil, minus crude) rise over the last 4 weeks? "
+                      "Then: what did Brent do over the next 4 weeks?",
+                      ["OTM-0145", "VB-0025"], 20, "state", "2010-01-01", thin(list(crack_dir.items()), 20), combine=True, round=2))
+
+    seas = []
+    for i in range(1, len(p.dates)):
+        if p.dates[i][5:7] != p.dates[i - 1][5:7]:
+            m = int(p.dates[i][5:7])
+            if m in (2, 3, 4):
+                seas.append((i, 1))
+            elif m in (9, 10, 11):
+                seas.append((i, -1))
+    rules.append(Rule("season", "Spring strength, autumn weakness",
+                      "Demand for fuel rises into the summer driving season and refiners buy crude in spring; in autumn demand eases.",
+                      "First trading day of February, March and April: buy for 4 weeks. Of September, October and November: sell for 4 weeks.",
+                      ["OTM-0153", "OTM-0157"], 20, "state", "2010-01-01", seas, combine=True, round=2))
+
+    brk = {}
+    for i in range(20, len(p.px)):
+        w = p.px[i - 20:i]
+        if p.px[i] > max(w):
+            brk[i] = 1
+        elif p.px[i] < min(w):
+            brk[i] = -1
+    rules.append(Rule("breakout", "Follow a 4-week breakout",
+                      "Trend traders buy when the price breaks above its highest level of the last 4 weeks, and sell when it breaks below the lowest.",
+                      "Each new 20-day high (or low) since 1987: follow it for 2 weeks.",
+                      ["MWSM-0004", "VB-0101"], 10, "state", "2010-01-01", thin(list(brk.items()), 10), round=2))
+
+    rev = {}
+    for i in range(3, len(p.px)):
+        r3 = p.px[i] / p.px[i - 3] - 1
+        if r3 <= -0.06:
+            rev[i] = 1
+        elif r3 >= 0.06:
+            rev[i] = -1
+    rules.append(Rule("bounce", "Fade a sharp 3-day move",
+                      "Short sharp moves often overshoot on emotion and partly reverse within days.",
+                      "Each time Brent moved 6% or more in 3 days since 1987: bet on a partial reversal over the next week.",
+                      ["VB-0013", "OTM-0090"], 5, "state", "2010-01-01", thin(list(rev.items()), 5), round=2))
+
+    prod, flow1 = [], []
+    rows = [r for r in cot if r[1] and len(r) >= 6]
+    for k in range(4, len(rows)):
+        i = p.at_or_after(_add_days(rows[k][0], 3))
+        if i is None:
+            continue
+        pn = lambda r: (r[4] - r[5]) / r[1]   # noqa: E731
+        mn = lambda r: (r[2] - r[3]) / r[1]   # noqa: E731
+        prod.append((i, -1 if pn(rows[k]) < pn(rows[k - 4]) else 1))
+        flow1.append((i, 1 if mn(rows[k]) > mn(rows[k - 1]) else -1))
+    live["cot"]["prod_dir"] = prod[-1][1] if prod else None
+    rules.append(Rule("producers", "Watch producer hedging",
+                      "When oil producers rush to sell future output (hedge), they think prices are high and their selling weighs on prices.",
+                      "Each Friday COT report since 2006: did producers increase their net selling over the last 4 weeks? Then bet on a fall for 4 weeks (and a rise if they cut hedges).",
+                      ["OTM-0118", "VB-0086"], 20, "state", "2016-01-01", thin(prod, 20), combine=True, round=2))
+    rules.append(Rule("cot_flow_1w", "Hedge fund flow, one week",
+                      "The same hedge fund wave idea, but for short trades: follow last week's change in their bets for one week.",
+                      "Each Friday COT report since 2006: did hedge funds add bets on rising oil that week? Follow them for 1 week.",
+                      ["VB-0133"], 5, "state", "2016-01-01", thin(flow1, 5), round=2))
+
+    flow_d = dict(flow)
+    both = [(i, d) for i, d in flow_d.items() if sma.get(i) == d]
+    rules.append(Rule("flow_trend", "Hedge fund flow and trend agree",
+                      "A signal is more reliable when two independent things agree: hedge funds are adding bets the same way the long trend points.",
+                      "Each Friday since 2006 when the hedge fund flow and the 200-day trend pointed the same way: follow them for 4 weeks.",
+                      ["VB-0133", "VB-0101"], 20, "state", "2016-01-01", thin(both, 20), round=2))
+
+    shock = {}
+    for i in range(1, len(p.px)):
+        r1 = p.px[i] / p.px[i - 1] - 1
+        if r1 >= 0.05:
+            shock[i] = -1
+        elif r1 <= -0.05:
+            shock[i] = 1
+    rules.append(Rule("shock_day", "Fade a 5% day",
+                      "A single day's jump on an outage or headline often falls back when the fear eases or supply is restored.",
+                      "Each day Brent moved 5% or more since 1987: bet against it for 2 weeks.",
+                      ["OTM-0090", "CP-0244"], 10, "state", "2010-01-01", thin(list(shock.items()), 10), round=2))
+    live["r2"] = {"crack": crack_dir.get(last), "breakout": brk.get(last), "bounce": rev.get(last), "shock_day": shock.get(last),
+                  "producers": prod[-1][1] if prod else None, "cot_flow_1w": flow1[-1][1] if flow1 else None,
+                  "flow_trend": (flow[-1][1] if flow and sma.get(last) == flow[-1][1] else None),
+                  "season": (1 if int(p.dates[last][5:7]) in (2, 3, 4) else -1 if int(p.dates[last][5:7]) in (9, 10, 11) else None)}
+
     live["state"] = {
         "trend200": sma.get(last), "mom12": mom.get(last),
         "stocks_level": st_latest.get("level_dir") or None, "stocks_week": st_latest.get("change_dir") or None,
@@ -344,6 +439,7 @@ def build_rules(p: Prices) -> tuple[list[Rule], dict]:
         "spike_fade": -1 if (mv.get(last) or 0) >= 0.15 else None,
         "crash_rebound": 1 if (mv.get(last) or 0) <= -0.20 else None,
         "curve": None,  # filled from the live futures curve in the portal
+        **live["r2"],
     }
     return rules, live
 
@@ -403,10 +499,15 @@ def combined_prob(p: Prices, comb: list[Rule], readings: dict[str, int | None], 
         if not s or s["n"] < 10 or s["t"] < 1.0:
             continue      # only rules that showed some edge so far
         o = odds(s, d)
-        parts.append({"rule": r.id, "name": r.name, "dir": d, "p_up": o if d > 0 else 1 - o, "odds": o})
+        parts.append({"rule": r.id, "name": r.name, "dir": d, "p_up": o if d > 0 else 1 - o, "odds": o, "base": s["up_share"]})
     if not parts:
         return None
-    return {"p_up": statistics.fmean(x["p_up"] for x in parts), "parts": parts}
+    # add up each rule's evidence (in log-odds) on top of the normal share of up-months
+    lo = lambda q: math.log(q / (1 - q))   # noqa: E731
+    base = statistics.fmean(x["base"] for x in parts)
+    z = lo(base) + sum(lo(x["p_up"]) - lo(x["base"]) for x in parts)
+    p_up = min(0.8, max(0.2, 1 / (1 + math.exp(-z))))
+    return {"p_up": p_up, "parts": parts}
 
 
 # ---------------------------------------------------------------- run
@@ -428,7 +529,7 @@ def run(curve_now: int | None = None) -> dict:
         item = {"id": r.id, "name": r.name, "idea": r.idea, "how": r.how, "books": r.books,
                 "horizon_days": r.horizon, "weeks": round(r.horizon / 5), "kind": r.kind,
                 "score": s, "verdict": key, "verdict_text": words, "combine": r.combine,
-                "today": reading, "today_event": ev[-1] if ev else None}
+                "today": reading, "today_event": ev[-1] if ev else None, "round": r.round}
         if s and reading:
             o = odds(s, reading)
             item["today_odds"] = o
