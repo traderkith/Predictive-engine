@@ -23,7 +23,7 @@ Some feeds take a minute or two to fill on the first start. The **Data sources**
 Open the **Data sources** tab in the portal, paste the key in the **Your free keys** box and click **Save keys**. It works straight away and is stored only on your Mac (in the hidden `.env` file). No restart needed.
 
 4. **EIA key** (1 minute): unlocks OPEC+ production by country. Go to <https://www.eia.gov/opendata/register.php>, fill in your name and email, and copy the key from the email into `EIA_API_KEY=`.
-5. **aisstream.io key** (2 minutes): shows live tankers near the straits. Go to <https://aisstream.io>, sign in with GitHub, open **API Keys**, create one, and paste it into `AISSTREAM_API_KEY=`.
+5. **aisstream.io key** (2 minutes): shows live tankers near the straits. aisstream.io shuts down on 31 December 2026 and no longer accepts new sign-ups; after that date the portal switches it off by itself. Go to <https://aisstream.io>, sign in with GitHub, open **API Keys**, create one, and paste it into `AISSTREAM_API_KEY=`.
 6. **IG demo account** (5 minutes, no money needed): real-time Brent and WTI prices instead of 15-minute delayed ones. Create a demo account at ig.com, then in My IG go to **Settings > API keys**, create a key for the demo account, and fill in `IG_API_KEY=`, `IG_USERNAME=` and `IG_PASSWORD=` with your demo login.
 
 ## Change it yourself
@@ -48,7 +48,7 @@ Restart the portal after a change.
 | Conflicts and strikes | GDELT 2.0 event files | 15 min |
 | News | Google News RSS, GDELT, EIA | 5 to 15 min |
 | Strait traffic | IMF PortWatch daily chokepoint transits | daily, 3 to 5 days lag |
-| Live tankers | aisstream.io (coastal AIS, optional key) | seconds |
+| Live tankers | aisstream.io (straits, optional key, until 31 Dec 2026) + Digitraffic Finland (Baltic, free, no key) | seconds to 1 minute |
 | Sanctions actions | US Treasury OFAC recent actions + your list | hours |
 | Calendar | Federal Reserve, ECB, EIA and CFTC schedules | daily |
 | COT | CFTC disaggregated report | weekly |
