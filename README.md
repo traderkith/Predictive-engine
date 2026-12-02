@@ -84,3 +84,11 @@ The **Test lab** tab tests the books' rules on free oil history (EIA Brent since
 ## Trade journal
 
 The **Journal** tab logs your own trades (day, swing or investment). When you save a trade, it also saves what every signal and the tested odds said at that moment. Once trades are closed, "What helps your trades" shows your win rate when each signal agreed with you and when it was against you. Trades are stored only on your Mac, in `journal/trades.json`, which is not uploaded to GitHub.
+
+## Playbook (tested setups, tracked live)
+
+The **Playbook** tab shows the setups that survived the research desk (`backend/lab/research.py`). 27 ideas from 8 desks (technical, fundamental, positioning, geopolitics, warfare, macro, news and meetings, sanctions) were written down with fixed rules, then tested as real trades after costs. They ran on a rolled WTI futures index (1985 to 2024) and on Brent spot (to today), with design years 1988–2012, confirmation years 2013 onwards, and a false-discovery check.
+
+Three setups made it: the 55-day breakout, spring strength and autumn weakness, and carry and trend agreeing. Traded together, they beat chance in the design years and stayed profitable afterwards. The portal checks them every 30 minutes (`backend/lab/playbook.py`), shows any open trade with its stop and exit date, adds new trades to the alerts, and sends a Mac notification.
+
+Extra free history used: the Geopolitical Risk index (Caldara and Iacoviello, daily since 1985), Yahoo daily dollar index, S&P 500, VIX and 10-year yield, and EIA petrol, diesel, Cushing, refinery and US output data.

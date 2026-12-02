@@ -300,3 +300,17 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .jsig { padding: 10px 0; border-top: 1px solid var(--line); }
 .jsig:first-child { border-top: 0; }
 .jsig p { margin: 2px 0; color: var(--muted); font-size: 14px; }
+
+/* ---------------- playbook ---------------- */
+.setup { padding: 18px 0; border-top: 1px solid var(--line); }
+.setup:first-child { border-top: 0; }
+.status { display: inline-block; font-weight: 600; padding: 4px 12px; border-radius: 999px; font-size: 13px; }
+.status.long { background: rgba(48, 209, 88, 0.16); color: var(--green); }
+.status.short { background: rgba(255, 69, 58, 0.16); color: var(--red); }
+.status.wait { background: var(--panel-2); color: var(--muted); }
+.years { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.years span { font-size: 11px; padding: 3px 6px; border-radius: 6px; background: var(--panel-2); font-variant-numeric: tabular-nums; }
+.years span.up { background: rgba(48, 209, 88, 0.14); }
+.years span.down { background: rgba(255, 69, 58, 0.14); }
+.pb-now { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--panel); max-width: 720px; }
+.pb-now .row { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; flex-wrap: wrap; }

@@ -1,0 +1,35 @@
+from backend.lab import engine, research
+
+
+def _market(px):
+    p = engine.Prices([f"1990-{1 + i // 28:02d}-{1 + i % 28:02d}" for i in range(len(px))], px)
+    return research.Market._with_atr(p)
+
+
+def test_trade_pays_costs_and_exits_on_time():
+    m = _market([100.0] * 30 + [110.0] * 30)
+    h = research.Hypothesis("x", "T", "x", "", "", [], 10, None, {25: 1})
+    t = research.simulate(m, h)[0]
+    assert t["days"] == 10 and t["exit"] == "time"
+    assert abs(t["ret"] - (0.10 - research.COST)) < 1e-9
+
+
+def test_stop_loss_cuts_the_trade():
+    px = [100.0 + (i % 2) for i in range(40)] + [90.0] * 20   # calm, then a drop
+    m = _market(px)
+    h = research.Hypothesis("x", "T", "x", "", "", [], 15, 2.0, {38: 1})
+    t = research.simulate(m, h)[0]
+    assert t["exit"] == "stop" and t["ret"] < 0
+
+
+def test_false_discovery_check_needs_strong_p_values():
+    assert research.benjamini_hochberg({"a": 0.001, "b": 0.04, "c": 0.5, "d": 0.9}) == {"a", "b"}
+    assert research.benjamini_hochberg({"a": 0.2, "b": 0.3}) == set()
+
+
+def test_futures_index_rolls_without_jumps():
+    m = research.Market.load_futures()
+    jumps = [abs(m.p.px[i] / m.p.px[i - 1] - 1) for i in range(1, len(m.p.px))]
+    big = [m.p.dates[i + 1][:4] for i, j in enumerate(jumps) if j > 0.15]
+    # only the real crash days (1991 Gulf war, April 2020 negative oil), no monthly roll artefacts
+    assert set(big) <= {"1991", "2020"} and len(big) <= 8
