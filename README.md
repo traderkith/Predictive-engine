@@ -80,3 +80,7 @@ The **Test lab** tab tests the books' rules on free oil history (EIA Brent since
 - Code: `backend/lab/` (no extra service; it runs once a day inside the portal).
 - Saved history: `data/lab/history/` (newer copies go to `cache/lab/`).
 - Historical events (wars, OPEC decisions, sanctions): `data/lab/events.json`. Add your own events there.
+
+## Trade journal
+
+The **Journal** tab logs your own trades (day, swing or investment). When you save a trade, it also saves what every signal and the tested odds said at that moment. Once trades are closed, "What helps your trades" shows your win rate when each signal agreed with you and when it was against you. Trades are stored only on your Mac, in `journal/trades.json`, which is not uploaded to GitHub.

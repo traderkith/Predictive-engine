@@ -177,6 +177,47 @@ def lab():
     return store.payload("lab")
 
 
+@app.get("/api/journal")
+def journal_get():
+    from . import journal
+    trades = journal.load()
+    for t in trades:
+        t["result_pct"] = journal.result_pct(t)
+    trades.sort(key=lambda t: -t["opened"])
+    return {"trades": trades, "stats": journal.stats(trades)}
+
+
+@app.post("/api/journal")
+def journal_open(data: dict = Body(...)):
+    from . import journal
+    from .summary import now
+    try:
+        return journal.open_trade(data, now())
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.post("/api/journal/{trade_id}/close")
+def journal_close(trade_id: str, data: dict = Body(...)):
+    from . import journal
+    try:
+        return journal.close_trade(trade_id, float(data.get("exit") or 0), str(data.get("notes") or ""))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except KeyError:
+        raise HTTPException(404, "Trade not found.")
+
+
+@app.delete("/api/journal/{trade_id}")
+def journal_delete(trade_id: str):
+    from . import journal
+    try:
+        journal.delete_trade(trade_id)
+    except KeyError:
+        raise HTTPException(404, "Trade not found.")
+    return {"deleted": trade_id}
+
+
 @app.get("/api/summary")
 def summary():
     from .summary import build

@@ -599,6 +599,72 @@
       <p class="fine">Not financial advice. Past results do not promise future ones. Prices: EIA Brent spot (as of ${esc(d.as_of.brent)}). Futures curve history from EIA ends ${esc(d.as_of.curve_history_ends || "")}; today's curve comes from the live feed. Events list: data/lab/events.json (you can add your own). Updated ${ago(r.updated)}.</p>`;
   };
 
+
+  /* ---------------- journal ---------------- */
+  const post = async (path, body, method = "POST") => {
+    const r = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.detail || "Something went wrong.");
+    return j;
+  };
+  let jSide = "long", livePx = {};
+  $$("#j-side button").forEach((b) => b.addEventListener("click", () => { jSide = b.dataset.v; $$("#j-side button").forEach((x) => x.classList.toggle("on", x === b)); }));
+  const fillEntry = () => { const p = livePx[$("#j-instrument").value]; if (p && !$("#j-entry").value) $("#j-entry").value = p.toFixed(2); };
+  $("#j-instrument").addEventListener("change", () => { $("#j-entry").value = ""; fillEntry(); });
+  $("#j-save").addEventListener("click", async () => {
+    $("#j-msg").textContent = "";
+    try {
+      await post("/api/journal", { side: jSide, instrument: $("#j-instrument").value, style: $("#j-style").value, entry: $("#j-entry").value,
+        stop: $("#j-stop").value || null, target: $("#j-target").value || null, reason: $("#j-reason").value });
+      ["#j-entry", "#j-stop", "#j-target", "#j-reason"].forEach((s) => ($(s).value = ""));
+      $("#j-msg").textContent = "Saved, with a snapshot of all signals.";
+      renderers.journal();
+    } catch (e) { $("#j-msg").textContent = e.message; }
+  });
+  const res = (v) => (v == null ? "" : `<b class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "+" : ""}${v.toFixed(2)}%</b>`);
+  const grp = (g) => (g ? `${g.wins} of ${g.n} won${g.enough ? ` (${Math.round(g.win_rate * 100)}%), average ${res(g.avg)}` : ""}` : "no trades");
+  renderers.journal = async () => {
+    try { const p = (await api("/api/prices")).data || {}; livePx = { brent: p.brent && p.brent.price, wti: p.wti && p.wti.price }; } catch (e) { /* offline */ }
+    fillEntry();
+    const j = await api("/api/journal");
+    const open = j.trades.filter((t) => !t.exit), closed = j.trades.filter((t) => t.exit);
+    const name = (t) => `${t.side === "long" ? "Buy" : "Sell"} ${t.instrument === "wti" ? "US oil (WTI)" : "Brent"} at $${num(t.entry)}`;
+    const snap = (t) => t.snapshot.p_up != null ? `Tested odds then: ${Math.round(Math.max(t.snapshot.p_up, 1 - t.snapshot.p_up) * 100)}% ${t.snapshot.p_up >= 0.5 ? "up" : "down"}` : "";
+    $("#j-open").innerHTML = open.length ? open.map((t) => {
+      const now = livePx[t.instrument], live = now ? (t.side === "long" ? 1 : -1) * (now / t.entry - 1) * 100 : null;
+      return `<div class="jtrade"><b>${esc(name(t))}</b> <span class="muted">${esc({ day: "Day trade", swing: "Swing trade", invest: "Investment" }[t.style])} · opened ${ago(t.opened)}</span>
+        ${live != null ? `<div>Now ${res(live)} at $${num(now)}</div>` : ""}
+        <div class="muted">${t.stop ? `Stop $${num(t.stop)} · ` : ""}${t.target ? `Target $${num(t.target)} · ` : ""}${esc(snap(t))}</div>
+        ${t.reason ? `<div class="muted">${esc(t.reason)}</div>` : ""}
+        <div class="jclose"><input type="number" step="0.01" placeholder="exit price" id="x-${t.id}" value="${now ? now.toFixed(2) : ""}"><input type="text" placeholder="notes (optional)" id="n-${t.id}" style="width:220px"><button class="btn" data-close="${t.id}">Close trade</button><button class="linkbtn" data-del="${t.id}">Delete</button></div></div>`;
+    }).join("") : '<p class="muted">No open trades.</p>';
+    const A = j.stats.all;
+    $("#j-summary").innerHTML = A.n ? `<p class="lead" style="font-size:20px;margin:0 0 8px">${A.wins} of ${A.n} trades won${A.win_rate != null ? ` (${Math.round(A.win_rate * 100)}%)` : ""}</p>
+        <p>Average result per trade ${res(A.avg)}</p>
+        ${Object.values(j.stats.by_style).map((g) => `<p class="muted">${esc(g.label)}: ${grp(g)}</p>`).join("")}`
+      : '<p class="muted">Close your first trade to see results here.</p>';
+    $("#j-signals").innerHTML = j.stats.signals.length ? `<p class="muted">For each signal: how your trades did when it pointed the same way as your trade, and when it pointed against it. Numbers appear after ${5} trades.</p>` +
+      j.stats.signals.map((s) => `<div class="jsig"><b>${esc(s.name)}</b><p>Agreed with you: ${grp(s.agree)}</p><p>Against you: ${grp(s.against)}</p></div>`).join("")
+      : '<p class="muted">After a few closed trades, this shows which signals help you: for example "when hedge fund flow agreed with you, you won 7 of 9 trades".</p>';
+    $("#j-closed").innerHTML = closed.length ? `<table class="tbl"><thead><tr><th>Trade</th><th>Type</th><th>Out at</th><th class="num">Result</th><th>Why</th><th></th></tr></thead><tbody>${
+      closed.map((t) => `<tr><td>${esc(name(t))}</td><td class="muted">${esc({ day: "Day", swing: "Swing", invest: "Invest" }[t.style])}</td><td>$${num(t.exit)} <span class="faint">${ago(t.closed)}</span></td><td class="num">${res(t.result_pct)}</td><td class="muted">${esc(t.reason)}${t.notes ? " · " + esc(t.notes) : ""}</td><td><button class="linkbtn" data-del="${t.id}">Delete</button></td></tr>`).join("")}</tbody></table>`
+      : '<p class="muted" style="padding:0 16px 14px">No closed trades yet.</p>';
+  };
+  $("#v-journal").addEventListener("click", async (e) => {
+    const c = e.target.dataset.close, d = e.target.dataset.del;
+    try {
+      if (c) { await post(`/api/journal/${c}/close`, { exit: $("#x-" + c).value, notes: $("#n-" + c).value }); renderers.journal(); }
+      if (d && confirmDel(e.target)) { await post(`/api/journal/${d}`, null, "DELETE"); renderers.journal(); }
+    } catch (err) { alertBox(err.message); }
+  });
+  // two-click delete instead of a browser pop-up
+  function confirmDel(btn) {
+    if (btn.dataset.sure) return true;
+    btn.dataset.sure = "1"; btn.textContent = "Sure? Click again"; setTimeout(() => { delete btn.dataset.sure; btn.textContent = "Delete"; }, 3000);
+    return false;
+  }
+  function alertBox(msg) { $("#j-msg").textContent = msg; }
+
   /* ---------------- mega brain ---------------- */
   let brainTimer = null;
   $("#brain-q").addEventListener("input", () => { clearTimeout(brainTimer); brainTimer = setTimeout(renderers.brain, 250); });
