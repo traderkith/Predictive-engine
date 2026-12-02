@@ -72,3 +72,15 @@ uv run pytest                 # offline tests on saved copies of real pages
 ```
 
 Python FastAPI backend (`backend/`), plain HTML/JS front end with MapLibre GL (`web/`), no build step. Collectors refresh in the background and cache their last good result in `cache/`.
+
+## Test lab
+
+The **Test lab** tab tests the books' rules on free oil history (EIA Brent since 1987, New York petrol and heating oil prices, US crude stocks, WTI futures curve to April 2024, CFTC hedge fund positions since 2006). Each rule gets a plain score: how often it was right, against chance, in older and recent years. The **Now** page uses only the rules that passed for its "history-tested odds", and says so when the method itself has not proved an edge yet.
+
+- Code: `backend/lab/` (no extra service; it runs once a day inside the portal).
+- Saved history: `data/lab/history/` (newer copies go to `cache/lab/`).
+- Historical events (wars, OPEC decisions, sanctions): `data/lab/events.json`. Add your own events there.
+
+## Trade journal
+
+The **Journal** tab logs your own trades (day, swing or investment). When you save a trade, it also saves what every signal and the tested odds said at that moment. Once trades are closed, "What helps your trades" shows your win rate when each signal agreed with you and when it was against you. Trades are stored only on your Mac, in `journal/trades.json`, which is not uploaded to GitHub.

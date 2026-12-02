@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .brain import brain
+from .lab import refresh_lab
 from .explain import explain_event
 from .core import DATA, ROOT, WEB, Job, env, run_job, store
 from .geo import assets
@@ -36,6 +37,7 @@ JOBS = [
     Job("straits", portwatch.refresh_straits, every=30 * MIN, first_delay=13),
     Job("curve", prices.refresh_curve, every=30 * MIN, first_delay=20),
     Job("opec_production", eia.refresh_opec_production, every=24 * 60 * MIN, first_delay=25),
+    Job("lab", refresh_lab, every=24 * 60 * MIN, first_delay=30),
 ]
 
 
@@ -167,6 +169,53 @@ async def save_keys(request: Request, payload: dict = Body(...)):
 def now_page():
     from .summary import now
     return now()
+
+
+@app.get("/api/lab")
+def lab():
+    """The strategy test lab: every book rule scored on past Brent prices."""
+    return store.payload("lab")
+
+
+@app.get("/api/journal")
+def journal_get():
+    from . import journal
+    trades = journal.load()
+    for t in trades:
+        t["result_pct"] = journal.result_pct(t)
+    trades.sort(key=lambda t: -t["opened"])
+    return {"trades": trades, "stats": journal.stats(trades)}
+
+
+@app.post("/api/journal")
+def journal_open(data: dict = Body(...)):
+    from . import journal
+    from .summary import now
+    try:
+        return journal.open_trade(data, now())
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.post("/api/journal/{trade_id}/close")
+def journal_close(trade_id: str, data: dict = Body(...)):
+    from . import journal
+    try:
+        return journal.close_trade(trade_id, float(data.get("exit") or 0), str(data.get("notes") or ""))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except KeyError:
+        raise HTTPException(404, "Trade not found.")
+
+
+@app.delete("/api/journal/{trade_id}")
+def journal_delete(trade_id: str):
+    from . import journal
+    try:
+        journal.delete_trade(trade_id)
+    except KeyError:
+        raise HTTPException(404, "Trade not found.")
+    return {"deleted": trade_id}
 
 
 @app.get("/api/summary")

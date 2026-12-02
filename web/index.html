@@ -19,6 +19,8 @@
     <button data-view="opec">OPEC+</button>
     <button data-view="sanctions">Sanctions</button>
     <button data-view="shock">What if?</button>
+    <button data-view="lab">Test lab</button>
+    <button data-view="journal">Journal</button>
     <button data-view="brain">Books</button>
     <button data-view="sources">Settings</button>
   </nav>
@@ -139,6 +141,33 @@
     </div>
     <div class="card" style="margin-top:14px"><h3>Closest historical cases</h3><div id="shock-cases"></div></div>
     <div class="card" style="margin-top:14px"><h3>All seeded cases</h3><table class="tbl" id="shock-all"></table></div>
+  </div></section>
+
+  <section class="view" id="v-lab"><div class="page lab">
+    <div id="lab-body"><div class="empty">Testing the books' rules on past prices…</div></div>
+  </div></section>
+
+  <section class="view" id="v-journal"><div class="page journal">
+    <h2>Trade journal</h2>
+    <p class="intro">Log every trade you make. The journal saves what each signal said at that moment, so over time it shows which signals help your own trading. Your trades are stored only on this Mac.</p>
+    <div class="grid g2">
+      <div class="card"><h3>New trade</h3>
+        <div class="tradeform">
+          <div class="seg" id="j-side"><button data-v="long" class="on">Buy (long)</button><button data-v="short">Sell (short)</button></div>
+          <label><span>Oil</span><select id="j-instrument"><option value="brent">Brent</option><option value="wti">US oil (WTI)</option></select></label>
+          <label><span>Type</span><select id="j-style"><option value="day">Day trade</option><option value="swing" selected>Swing trade (days to weeks)</option><option value="invest">Investment (months)</option></select></label>
+          <label><span>Price you got in at</span><input type="number" step="0.01" id="j-entry"></label>
+          <label><span>Stop-loss <span class="faint">(optional)</span></span><input type="number" step="0.01" id="j-stop"></label>
+          <label><span>Target <span class="faint">(optional)</span></span><input type="number" step="0.01" id="j-target"></label>
+          <label><span>Why you took it</span><input type="text" id="j-reason" maxlength="500" placeholder="e.g. Hormuz tension, hedge funds buying"></label>
+          <div><button class="btn" id="j-save">Save trade</button> <span id="j-msg" class="muted"></span></div>
+        </div>
+      </div>
+      <div class="card"><h3>Your results</h3><div id="j-summary"></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Open trades</h3><div id="j-open"></div></div>
+    <div class="card" style="margin-top:14px"><h3>What helps your trades</h3><div id="j-signals"></div></div>
+    <div class="card tight" style="margin-top:14px"><h3 style="padding:14px 16px 0">Closed trades</h3><div id="j-closed"></div></div>
   </div></section>
 
   <section class="view" id="v-brain"><div class="page">
