@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .brain import brain
+from .lab import refresh_lab
 from .explain import explain_event
 from .core import DATA, ROOT, WEB, Job, env, run_job, store
 from .geo import assets
@@ -36,6 +37,7 @@ JOBS = [
     Job("straits", portwatch.refresh_straits, every=30 * MIN, first_delay=13),
     Job("curve", prices.refresh_curve, every=30 * MIN, first_delay=20),
     Job("opec_production", eia.refresh_opec_production, every=24 * 60 * MIN, first_delay=25),
+    Job("lab", refresh_lab, every=24 * 60 * MIN, first_delay=30),
 ]
 
 
@@ -167,6 +169,12 @@ async def save_keys(request: Request, payload: dict = Body(...)):
 def now_page():
     from .summary import now
     return now()
+
+
+@app.get("/api/lab")
+def lab():
+    """The strategy test lab: every book rule scored on past Brent prices."""
+    return store.payload("lab")
 
 
 @app.get("/api/summary")

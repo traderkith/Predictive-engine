@@ -330,7 +330,16 @@
         <div class="sub">US oil (WTI) $${num(P.wti)} ${P.wti_chg == null ? "" : `<span class="${cls(P.wti_chg)}">${P.wti_chg >= 0 ? "▲" : "▼"} ${num(Math.abs(P.wti_chg), 1)}%</span>`}</div>
       </div>` : "";
     const signal = (s) => `<div class="sig"><span class="arrow ${s.points}">${s.points === "up" ? "▲" : s.points === "down" ? "▼" : "●"}</span>
-      <div><b>${esc(s.name)}</b><p>${esc(s.why)}</p></div></div>`;
+      <div><b>${esc(s.name)}</b><p>${esc(s.why)}</p>${s.tested && s.tested.label ? `<div class="tested ${s.tested.verdict}">${esc(s.tested.label)}. ${esc(s.tested.line)}</div>` : ""}</div></div>`;
+    const O = n.odds;
+    const clash = O && O.p_up != null && L.tone !== "none" && (L.tone === "up") !== (O.p_up >= 0.5);
+    const oddsBox = O ? `<div class="odds-box"><div class="eyebrow">History-tested odds</div>
+        ${O.p_up != null ? `<div><b class="big">${O.pct}% chance Brent is ${O.word} in 4 weeks</b></div>
+          <p>Based on past prices, using only the rules that passed the test (${esc(O.rules.join(", "))}).</p>`
+        : `<div><b>No tested rule is pointing anywhere right now.</b></div>`}
+        <p>${O.trusted ? "This method passed its own test" : "Be careful: this method has not proved itself yet"}. Tested month by month since ${esc(String(O.check.from).slice(0, 4))} without looking ahead, its clear calls were right ${O.check.right} of ${O.check.calls} times (${Math.round(O.check.hit * 100)}%), against ${Math.round(O.check.chance * 100)}% by chance. <a href="#lab">See the test lab ›</a></p>
+        ${clash ? "<p><b>The simple count above and the tested odds disagree.</b> When that happens, the usual choice is to wait or trade smaller.</p>" : ""}
+      </div>` : "";
     const story = (s) => `<details class="story ${s.level}"><summary><span class="dot ${s.level}"></span><div><div class="t">${esc(s.title)}</div>
         <div class="m">${oilLine(s.bias, s.level)}<span class="faint">${ago(s.time)}${s.outlets > 1 ? ` · ${s.outlets} outlets` : ""}</span></div></div></summary>
       <div class="explain"><p>${esc(s.plain)}</p>${s.watch ? `<p><b>Watch next</b> ${esc(s.watch)}</p>` : ""}${s.lesson ? `<div class="lesson"><b>From your books</b> ${esc(s.lesson.text)}</div>` : ""}
@@ -342,6 +351,7 @@
         <h1>${esc(L.word)}</h1>
         <p class="lead">${L.up} of ${L.total} signals point to higher oil prices, ${L.down} to lower. Agreement is ${esc(L.strength)}.</p>
         <p>${esc(L.idea)}</p>
+        ${oddsBox}
         ${n.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}
       </section>
       <div class="grid g2 top-cards">
@@ -354,7 +364,7 @@
         <div class="card"><h3>Coming up</h3>${n.upcoming.length ? n.upcoming.map((e) => `<div class="up-ev"><span class="dot ${e.impact}"></span><div><b>${esc(e.title)}</b><div class="muted">${esc(when(e.time))}${e.estimate ? " (date is an estimate)" : ""}</div></div></div>`).join("") : '<p class="muted">Nothing important in the next 3 days.</p>'}
           <a class="more-link" href="#calendar">Full calendar ›</a></div>
       </div>
-      <p class="fine">Not financial advice. The signals are simple rules taken from your books and the basics of the oil market. They have not been tested on past prices yet (that is the next phase), so treat them as a summary, not a prediction. Updated ${ago(n.generated)}.</p>`;
+      <p class="fine">Not financial advice. The signals are simple rules taken from your books and the basics of the oil market. Under each one you can see how it did when tested on past prices. Most do no better than chance, so treat them as a summary, not a prediction. Updated ${ago(n.generated)}.</p>`;
   };
 
   /* ---------------- news ---------------- */
@@ -540,13 +550,62 @@
     await runShock();
   };
 
+
+  /* ---------------- test lab ---------------- */
+  const pct = (v, d = 0) => (v == null ? "" : (v * 100).toFixed(d) + "%");
+  const spct = (v) => (v == null ? "" : (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%");
+  const VERDICT = { works: "Works", promising: "Small edge", faded: "Mixed", no: "No better than chance", reverse: "Opposite is true", nodata: "Not enough data" };
+  const weeks = (w) => (w === 1 ? "1 week" : w === 12 ? "3 months" : w === 8 ? "2 months" : `${w} weeks`);
+  renderers.lab = async () => {
+    const r = await api("/api/lab");
+    const d = r.data;
+    if (!d) { $("#lab-body").innerHTML = '<div class="empty">The test lab is still running. Try again in a minute.</div>'; return; }
+    const passed = d.rules.filter((x) => ["works", "promising"].includes(x.verdict));
+    const wf = d.walk_forward;
+    const rule = (x) => {
+      const s = x.score;
+      const dirWord = (dir) => (dir > 0 ? "up" : "down");
+      const today = x.today_event ? `Active now: ${esc(x.today_event.name)} (${esc(x.today_event.date)}). The rule says oil goes ${dirWord(x.today_event.dir)}.`
+        : x.today ? `Right now this rule says oil goes <b>${dirWord(x.today)}</b>${x.today_odds ? `, right ${pct(x.today_odds)} of the time in the past` : ""}.`
+        : x.kind === "event" ? "No new event of this kind in the last weeks." : "Not active right now.";
+      const facts = s ? `<div class="facts">
+          <span>Right <b>${s.hits} of ${s.n}</b> times (<b>${pct(s.hit)}</b>) · chance ${pct(s.chance)}</span>
+          <span>Average result per trade <b class="${s.avg >= 0 ? "up" : "down"}">${spct(s.avg)}</b> over ${weeks(x.weeks)}</span>
+          <span class="muted">Before ${esc(x.id.startsWith("cot") ? "2016" : "2010")}: ${s.older ? pct(s.older.hit) + " right" : "no cases"} · Since: ${s.recent ? pct(s.recent.hit) + " right" : "no cases"}</span>
+        </div>` : "";
+      const cases = x.cases ? `<table class="tbl cases"><thead><tr><th>Date</th><th>Event</th><th class="num">Brent ${weeks(x.weeks)} later</th><th>Rule right?</th></tr></thead><tbody>${
+        x.cases.map((c) => `<tr><td class="mono">${esc(c.date)}</td><td>${esc(c.name)}</td><td class="num ${c.move >= 0 ? "up" : "down"}">${c.move == null ? "not yet" : spct(c.move)}</td><td>${c.move == null ? "" : c.move * c.dir > 0 ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>` : "";
+      return `<div class="rule">
+        <h4>${esc(x.name)} <span class="verdict ${x.verdict}">${VERDICT[x.verdict]}</span></h4>
+        <p>${esc(x.idea)}</p>${facts}
+        <div class="today">${today}</div>
+        <details><summary>How it was tested</summary><p>${esc(x.how)}</p><p>${esc(x.verdict_text)}</p>
+          <p class="faint mono">From your books: ${esc(x.books.join(", "))}</p>${cases}</details>
+      </div>`;
+    };
+    $("#lab-body").innerHTML = `
+      <section class="hero">
+        <div class="eyebrow">Test lab</div>
+        <h1>${passed.length} of ${d.rules.length} book rules beat chance</h1>
+        <p class="lead">Each rule was tested on Brent prices since 1987: every time it fired, did oil really go the way it said?</p>
+        <p>"Chance" is how often oil moved that way on any random day. A rule only counts as working if it beat chance in older years and in recent years. The rules are re-tested every day with the newest data.</p>
+      </section>
+      <div class="card">
+        <h3>The combined odds on the Now page</h3>
+        <p>Tested month by month since ${esc(String(wf.from).slice(0, 4))}, using only what was known at the time, the combined odds made ${wf.calls} clear calls and were right ${wf.right} times (${pct(wf.hit)}), against ${pct(wf.chance)} by chance.
+        ${wf.hit - wf.chance >= 0.05 ? "That is a real edge." : "That is not a real edge yet, so the odds are shown with a warning."}</p>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Every rule, best first</h3>${d.rules.map(rule).join("")}</div>
+      <p class="fine">Not financial advice. Past results do not promise future ones. Prices: EIA Brent spot (as of ${esc(d.as_of.brent)}). Futures curve history from EIA ends ${esc(d.as_of.curve_history_ends || "")}; today's curve comes from the live feed. Events list: data/lab/events.json (you can add your own). Updated ${ago(r.updated)}.</p>`;
+  };
+
   /* ---------------- mega brain ---------------- */
   let brainTimer = null;
   $("#brain-q").addEventListener("input", () => { clearTimeout(brainTimer); brainTimer = setTimeout(renderers.brain, 250); });
   renderers.brain = async () => {
     const q = $("#brain-q").value.trim();
     const r = await api("/api/brain?limit=25&q=" + encodeURIComponent(q));
-    $("#brain-intro").textContent = `Search ${r.stats.items.toLocaleString()} oil and geopolitics items extracted from ${r.stats.books} books (rules, metrics, historical examples, claims). Phase 2 turns the testable ones into backtested signals.`;
+    $("#brain-intro").textContent = `Search ${r.stats.items.toLocaleString()} oil and geopolitics items extracted from ${r.stats.books} books (rules, metrics, historical examples, claims). The Test lab tab shows how the testable ones did on past prices.`;
     if (!q) return;
     $("#brain-list").innerHTML = r.results.length ? r.results.map((b) => `<div class="item">
       <div class="t">${esc(b.name)} <span class="tag">${esc(b.type)}</span> <span class="faint mono">${esc(b.id)}</span></div>
@@ -558,7 +617,7 @@
 
   /* ---------------- sources ---------------- */
   const NAMES = { prices: "Brent and WTI prices", curve: "Futures curve", events: "Conflict events (GDELT)", news: "News", cot: "COT positioning",
-    eia: "US inventories (EIA)", calendar: "Calendar", ofac: "OFAC sanctions actions", straits: "Strait transits (IMF PortWatch)", ships: "Live tankers (aisstream)", opec_production: "OPEC+ production (EIA)" };
+    eia: "US inventories (EIA)", calendar: "Calendar", ofac: "OFAC sanctions actions", straits: "Strait transits (IMF PortWatch)", ships: "Live tankers (aisstream)", opec_production: "OPEC+ production (EIA)", lab: "Strategy test lab (history)" };
   renderers.sources = async () => {
     const s = await api("/api/status");
     $("#src-table").innerHTML = `<thead><tr><th></th><th>Feed</th><th>Source</th><th>Freshness</th><th>Last update</th><th>Notes</th></tr></thead><tbody>${

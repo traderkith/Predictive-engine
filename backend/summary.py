@@ -45,6 +45,43 @@ def _stories(limit: int = 4) -> list[dict]:
     return out
 
 
+TESTED = {"Supply right now": "curve", "US oil stocks": "stocks_week", "Hedge fund bets": "cot_crowded",
+          "Hedge fund flow": "cot_flow"}
+VERDICT_WORDS = {"works": "Tested: works", "promising": "Tested: small edge", "faded": "Tested: mixed",
+                 "no": "Tested: no better than chance", "reverse": "Tested: history says the opposite", "nodata": ""}
+
+
+def _lab() -> dict:
+    return store.get("lab").data or {}
+
+
+def _tested(sig: list[dict]) -> list[dict]:
+    """Add what the test lab found about each signal's rule."""
+    rules = {r["id"]: r for r in _lab().get("rules", [])}
+    for s in sig:
+        r = rules.get(TESTED.get(s["name"], ""))
+        if r and r.get("score"):
+            sc = r["score"]
+            s["tested"] = {"verdict": r["verdict"], "label": VERDICT_WORDS.get(r["verdict"], ""),
+                           "line": f"Right {sc['hits']} of {sc['n']} times in the past ({sc['hit']:.0%}); chance was {sc['chance']:.0%}."}
+    return sig
+
+
+def odds() -> dict | None:
+    """The tested odds for the next 4 weeks, and how well that method did when tested without peeking."""
+    lab = _lab()
+    c, wf = lab.get("combined_now"), lab.get("walk_forward")
+    if not wf:
+        return None
+    out = {"check": {"calls": wf["calls"], "right": wf["right"], "hit": wf["hit"], "chance": wf["chance"], "from": wf["from"]}}
+    if c:
+        pu = c["p_up"]
+        out.update({"p_up": pu, "word": "higher" if pu >= 0.5 else "lower", "pct": round(max(pu, 1 - pu) * 100),
+                    "rules": [p["name"] for p in c["parts"]]})
+    out["trusted"] = bool(wf["hit"] and wf["hit"] - wf["chance"] >= 0.05 and wf["calls"] >= 40)
+    return out
+
+
 def signals() -> list[dict]:
     """Each signal: name, which way it points (up/down/none), and why, in plain words."""
     out = []
@@ -91,13 +128,19 @@ def signals() -> list[dict]:
         else:
             out.append({"name": "Hedge fund bets", "points": "none", "why": "Normal range, no crowding."})
 
+    flow = (_lab().get("live") or {}).get("cot", {}).get("flow_dir")
+    if flow:
+        out.append({"name": "Hedge fund flow", "points": "up" if flow > 0 else "down",
+                    "why": "Hedge funds added to their bets on rising oil over the last 4 weeks." if flow > 0
+                    else "Hedge funds cut their bets on rising oil over the last 4 weeks."})
+
     straits = store.get("straits").data or []
     low = [s for s in straits if s.get("level") in ("red", "orange") and (s.get("change_pct") or 0) < 0]
     if low:
         s = low[0]
         out.append({"name": "Tanker traffic", "points": "up",
                     "why": f"Fewer tankers than normal through {s['name']} ({s['change_pct']:+.0f}%)."})
-    return out
+    return _tested(out)
 
 
 def lean(sig: list[dict]) -> dict:
@@ -146,7 +189,7 @@ def now() -> dict:
     soon = [e for e in nxt if e["time"] - time.time() < 24 * 3600]
     if soon:
         warnings.append(f"{soon[0]['title']} is within 24 hours. Prices can jump at the release; consider waiting or trading smaller.")
-    return {"price": _price(), "stories": _stories(), "signals": sig, "lean": lean(sig), "upcoming": nxt,
+    return {"price": _price(), "stories": _stories(), "signals": sig, "lean": lean(sig), "odds": odds(), "upcoming": nxt,
             "warnings": warnings, "generated": time.time()}
 
 
