@@ -79,7 +79,7 @@ BOOK_SYSTEMS = [
      "verdict": "Passed", "result": "Only 2 held up when picked on 2023 to mid-2025 and checked on mid-2025 to today: follow the hedge fund flow, "
                                      "and 20-day breakout buys on Brent. Shown on the Playbook as current-market setups. Refinery runs, "
                                      "refiner margins, the dollar and weekly momentum looked good at first but failed the check."},
-    {"name": "Trend in the days before OPEC meetings (124 meetings, 2000-2025)", "book": "Round 10, Ilmanen, Expected Returns",
+    {"name": "Trend in the days before OPEC meetings (113 meetings, 2000-2025)", "book": "Round 10, Ilmanen, Expected Returns",
      "verdict": "Rejected", "result": "Following the 20 or 60-day trend in the 5 or 10 days before a meeting won 57-65% of the time "
                                        "before 2013, but made nothing after 2013 on Brent or WTI futures."},
     {"name": "EIA weekly surprise (stocks change against the normal change for that week)", "book": "Round 10, Ilmanen / Kleinman",
