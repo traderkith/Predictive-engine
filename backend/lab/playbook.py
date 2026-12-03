@@ -30,16 +30,43 @@ SETUPS = ["donchian55", "season", "carry_trend"]
 RISK_PER_TRADE = 0.01   # suggested: risk 1% of your account on each trade
 
 KNOWLEDGE_GAPS = [
-    {"what": "Expected Returns (Antti Ilmanen, 2011)",
-     "why": "The best evidence book on carry, trend and seasonality across commodities: the three edges the playbook uses."},
-    {"what": "Following the Trend (Andreas Clenow, 2013)",
-     "why": "How professional trend followers size, diversify and survive the losing years we see in the 55-day breakout."},
-    {"what": "Efficiently Inefficient (Lasse Heje Pedersen, 2015)",
-     "why": "How macro and futures funds combine weak edges into a portfolio, with interviews of the traders who run them."},
+    {"what": "Futures prices for 2024 to today, 1st to 4th month (a CSV export from your broker or TradingView)",
+     "why": "Our free futures curve history stops in April 2024, so the 'carry and trend' setup can only be checked on Brent spot since then."},
     {"what": "Free intraday price history (years of 5-minute bars)",
      "why": "Free sources give only about 60 days, so day-trade setups can't be backtested properly yet. Your journal fills this gap."},
-    {"what": "Analyst forecasts for the weekly EIA report",
-     "why": "The surprise against the forecast moves price, not the raw number. Forecasts are behind paid news feeds."},
+    {"what": "Analyst forecasts for the weekly EIA report, and an OPEC meeting calendar",
+     "why": "The surprise against the forecast moves price, not the raw number; Ilmanen reports trend works best in the days before OPEC meetings."},
+]
+
+# Round 5 (3 Dec 2026): complete trading systems from the 5 books you supplied, tested the same way
+# (continuous positions, sized by volatility, after costs; futures index 1988-2012 and 2013-2024, Brent 2025-today).
+BOOK_SYSTEMS = [
+    {"name": "Trend at three speeds (EWMAC)", "book": "Carver, Systematic Trading", "verdict": "Rejected",
+     "result": "Sharpe 0.34 then 0.33, with drops of over 70%. Weaker than the playbook."},
+    {"name": "Trend plus carry blend", "book": "Carver, Systematic Trading", "verdict": "Rejected",
+     "result": "Sharpe 0.61 in 1988-2012 but only 0.26 after 2013: carry stopped paying in oil."},
+    {"name": "Core trend model (100-day breakout with trend filter)", "book": "Clenow, Following the Trend", "verdict": "Rejected",
+     "result": "Sharpe 0.50 then 0.34, and it lost money on Brent in 2025-2026."},
+    {"name": "Buy the dip in a trend (counter-trend)", "book": "Clenow, Following the Trend", "verdict": "Rejected",
+     "result": "Close to zero in both periods; lost 31% a year in 2025-2026."},
+    {"name": "Curve carry (weekly)", "book": "Clenow, Following the Trend", "verdict": "Rejected",
+     "result": "Sharpe 0.57 until 2012, then zero after 2013."},
+    {"name": "Trend + counter-trend + carry mix", "book": "Clenow, Following the Trend", "verdict": "Rejected",
+     "result": "Sharpe 0.47 then 0.13. In oil alone the mix does not work as it does across 80 markets."},
+    {"name": "12-month momentum, weekly", "book": "Pedersen, Efficiently Inefficient", "verdict": "Rejected",
+     "result": "Sharpe 0.32 then 0.22, with drops of over 75%."},
+    {"name": "1, 3 and 12-month momentum blend, weekly", "book": "Pedersen, Efficiently Inefficient", "verdict": "Rejected",
+     "result": "Sharpe 0.45 then 0.35; lost 13% a year in 2025-2026."},
+    {"name": "Value plus momentum", "book": "Pedersen, Efficiently Inefficient", "verdict": "Rejected",
+     "result": "Sharpe 0.11 then 0.08."},
+    {"name": "12-month average trend rule (monthly)", "book": "Aronson / Ilmanen", "verdict": "Rejected",
+     "result": "Sharpe 0.34 then 0.12."},
+    {"name": "Cut positions when the fear index spikes", "book": "Ilmanen, Expected Returns", "verdict": "Rejected",
+     "result": "Made the playbook worse in every period."},
+    {"name": "55-day breakout with a trailing stop (4x daily move) instead of a 4-week exit", "book": "Carver, Systematic Trading",
+     "verdict": "Close", "result": "Strong since 2013 (Sharpe 0.73) and positive in 2025-2026, but weak in 1988-2012 (t 1.3). Watched, not traded."},
+    {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
+     "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
 
 
@@ -253,4 +280,4 @@ def refresh(force: bool = False) -> dict:
     size_now = round(vol_scale(lm)[-1], 2)
     return {"setups": live(r), "portfolio": r["portfolio"], "size_now": size_now, "hypotheses": r["hypotheses"], "departments": list(depts.values()),
             "tested": r["tested"], "as_of": r["as_of"], "futures_until": r["futures_until"], "split": r["split"], "cost": r["cost"],
-            "risk_per_trade": RISK_PER_TRADE, "knowledge_gaps": KNOWLEDGE_GAPS, "checked": time.time()}
+            "risk_per_trade": RISK_PER_TRADE, "knowledge_gaps": KNOWLEDGE_GAPS, "book_systems": BOOK_SYSTEMS, "checked": time.time()}
