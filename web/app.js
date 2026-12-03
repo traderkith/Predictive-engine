@@ -645,20 +645,19 @@
         </div>`).join("")}</div>
       <div class="grid g2" style="margin-top:14px">
         <div class="card"><h3>How much to risk</h3>
-          <p>Risk about <b>1% of your account</b> per trade. Position size = 1% of your account ÷ the stop distance. Example: a 10,000 account and a $4 stop means about 100 of risk, so 25 barrels.</p>
+          ${d.sizing ? `<p>Your account: <b>€${num(d.sizing.account_eur, 0)}</b>. Risk <b>€${num(d.sizing.risk_eur, 0)}</b> (1%) per trade. Today the risk distance is 2 × Brent's average daily move = <b>$${num(d.sizing.risk_distance)}</b>, so trade about <b>${num(d.sizing.barrels, 1)} barrels</b> of Brent CFD per setup: you win or lose about €${num(d.sizing.eur_per_dollar_move, 1)} for every $1 Brent moves.</p>` : ""}
+          <p class="muted">Use the same size for every setup, and have at most 3 trades open at once (€90 at risk in total). If your broker's smallest CFD size is bigger than this, skip the trade rather than risk more.</p>
           <p><b>Size by how wild oil is.</b> Today use about <b>${num(d.size_now, 1)}×</b> your normal size ${d.size_now > 1.05 ? "(oil is calmer than usual)" : d.size_now < 0.95 ? "(oil is swinging more than usual)" : "(normal conditions)"}. Trading this way lifted the results in both test periods and cut the worst drop from ${Math.round(d.portfolio.futures_plain.all.max_drawdown * 100)}% to ${Math.round(F.all.max_drawdown * 100)}%.</p>
           <p class="muted">Expect losing runs: most breakout trades lose a little, and the profit comes from a few big trends. Many weeks nothing happens. That is normal.</p></div>
         <div class="card"><h3>Year by year (futures index, all 3 setups)</h3>${yrs(F)}</div>
       </div>
-      <div class="card" style="margin-top:14px"><h3>What each desk found</h3>
-        <table class="tbl"><thead><tr><th>Desk</th><th class="num">Ideas tested</th><th>Made the playbook</th></tr></thead><tbody>${
-          d.departments.map((x) => `<tr><td>${esc(x.dept)}</td><td class="num">${x.tested}</td><td>${x.kept.length ? esc(x.kept.join(", ")) : '<span class="muted">none passed</span>'}</td></tr>`).join("")}</tbody></table>
-        <details><summary>All ${d.tested} ideas and why most were rejected</summary>${d.hypotheses.map((h) => `<div class="rule"><h4>${esc(h.name)} <span class="verdict ${h.verdict === "solid" ? "works" : h.verdict === "watch" ? "promising" : "no"}">${h.verdict === "solid" ? "Solid" : h.verdict === "watch" ? "Close" : "Rejected"}</span> <span class="faint" style="font-size:12px">${esc(h.dept)}</span></h4>
-          <p>${esc(h.rule)}</p>${h.full ? `<div class="facts"><span>${h.full.n} trades · won ${pct(h.full.win_rate)} · average ${spct(h.full.avg)} after costs</span>${h.reasons.length ? `<span class="muted">${esc(h.reasons.join("; "))}</span>` : ""}</div>` : '<p class="muted">Too few cases.</p>'}</div>`).join("")}</details>
-      </div>
-      <div class="card" style="margin-top:14px"><h3>Pro systems from your 5 new books</h3>
-        <p class="muted">Each book's complete system was tested on oil the same strict way. None beat the playbook.</p>
-        ${(d.book_systems || []).map((x) => `<div class="rule"><h4>${esc(x.name)} <span class="verdict ${x.verdict === "Passed" ? "works" : x.verdict === "Close" ? "promising" : "no"}">${esc(x.verdict)}</span> <span class="faint" style="font-size:12px">${esc(x.book)}</span></h4><p class="muted">${esc(x.result)}</p></div>`).join("")}</div>
+      <div class="card" style="margin-top:14px"><h3>Current-market setups</h3>
+        <p class="muted">Edges that work in today's market (2023 to now) but lack the 30-year proof of the main setups. Picked on 2023 to mid-2025, then checked on mid-2025 to today. Size them smaller.</p>
+        ${(d.current || []).map((x) => `<div class="setup"><h4>${esc(x.name)} ${x.open ? `<span class="status ${x.open.dir > 0 ? "long" : "short"}">${x.open.dir > 0 ? "BUY" : "SELL"} since ${esc(x.open.entry_date)}</span>` : '<span class="status wait">No trade</span>'}</h4>
+          ${x.open ? `<div class="today">${x.open.dir > 0 ? "Bought" : "Sold"} at about $${num(x.open.entry)}, now ${x.open.pnl_pct >= 0 ? "+" : ""}${num(x.open.pnl_pct, 1)}%. ${x.open.stop ? `Stop $${num(x.open.stop)}. ` : ""}Close by about ${esc(x.open.exit_by)}.</div>` : ""}
+          <p><b>Rule:</b> ${esc(x.rule)}</p>
+          <table class="tbl"><thead><tr><th>Market</th><th>Picked on (2023 to mid 2025)</th><th>Checked on (mid 2025 to now)</th><th>Since 2013</th></tr></thead><tbody>${x.record.map((r) => `<tr><td>${esc(r.market)}</td><td>${esc(r.pick)}</td><td>${esc(r.check)}</td><td>${esc(r.since_2013)}</td></tr>`).join("")}</tbody></table></div>`).join("")}
+        <p class="faint">Everything that was tested and did not work is kept in the Test lab tab, so it is never tested twice.</p></div>
       <div class="card" style="margin-top:14px"><h3>What the team still needs</h3>${d.knowledge_gaps.map((g) => `<p><b>${esc(g.what)}</b><br><span class="muted">${esc(g.why)}</span></p>`).join("")}</div>
       <p class="fine">Not financial advice. Tests: rules fixed before testing; design years 1988–2012, confirmation 2013 onwards; ${(d.cost * 100).toFixed(2)}% costs per trade; false-discovery check across all ideas. The futures index holds the 2nd-month WTI contract and rolls monthly (EIA data to ${esc(d.futures_until)}); Brent spot runs to ${esc(d.as_of)}. Live prices are scaled to spot, so check your broker's price for the exact level. Checked ${ago(d.checked)}.</p>`;
   };
@@ -711,6 +710,27 @@
       <p class="fine">Not financial advice. Past results do not promise future ones. Prices: EIA Brent spot (as of ${esc(d.as_of.brent)}). Futures curve history from EIA ends ${esc(d.as_of.curve_history_ends || "")}; today's curve comes from the live feed. Events list: data/lab/events.json (you can add your own). Updated ${ago(r.updated)}.</p>`;
   };
 
+
+  /* ---------------- test lab: research desk archive ---------------- */
+  const labBase = renderers.lab;
+  renderers.lab = async () => {
+    await labBase();
+    const r = await api("/api/playbook");
+    const d = r.data;
+    if (!d) return;
+    $("#lab-body").insertAdjacentHTML("beforeend", `<div style="margin-top:20px">
+      <div class="eyebrow">Research desk archive: everything tested, kept or rejected</div>
+      <div class="card" style="margin-top:14px"><h3>What each desk found</h3>
+        <table class="tbl"><thead><tr><th>Desk</th><th class="num">Ideas tested</th><th>Made the playbook</th></tr></thead><tbody>${
+          d.departments.map((x) => `<tr><td>${esc(x.dept)}</td><td class="num">${x.tested}</td><td>${x.kept.length ? esc(x.kept.join(", ")) : '<span class="muted">none passed</span>'}</td></tr>`).join("")}</tbody></table>
+        <details><summary>All ${d.tested} ideas and why most were rejected</summary>${d.hypotheses.map((h) => `<div class="rule"><h4>${esc(h.name)} <span class="verdict ${h.verdict === "solid" ? "works" : h.verdict === "watch" ? "promising" : "no"}">${h.verdict === "solid" ? "Solid" : h.verdict === "watch" ? "Close" : "Rejected"}</span> <span class="faint" style="font-size:12px">${esc(h.dept)}</span></h4>
+          <p>${esc(h.rule)}</p>${h.full ? `<div class="facts"><span>${h.full.n} trades · won ${pct(h.full.win_rate)} · average ${spct(h.full.avg)} after costs</span>${h.reasons.length ? `<span class="muted">${esc(h.reasons.join("; "))}</span>` : ""}</div>` : '<p class="muted">Too few cases.</p>'}</div>`).join("")}</details>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Pro systems from your 5 new books</h3>
+        <p class="muted">Each book's complete system was tested on oil the same strict way. None beat the playbook.</p>
+        ${(d.book_systems || []).map((x) => `<div class="rule"><h4>${esc(x.name)} <span class="verdict ${x.verdict === "Passed" ? "works" : x.verdict === "Close" ? "promising" : "no"}">${esc(x.verdict)}</span> <span class="faint" style="font-size:12px">${esc(x.book)}</span></h4><p class="muted">${esc(x.result)}</p></div>`).join("")}</div>
+    </div>`);
+  };
 
   /* ---------------- journal ---------------- */
   const post = async (path, body, method = "POST") => {
