@@ -12,7 +12,7 @@ import datetime as dt
 import re
 from zoneinfo import ZoneInfo
 
-from ..core import fetch, load_json, log, store
+from ..core import DATA, fetch, load_json, log, store
 from .sanctions import programs
 
 ET = ZoneInfo("America/New_York")
@@ -20,6 +20,9 @@ UTC = dt.timezone.utc
 FOMC_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
 EIA_SCHEDULE = "https://www.eia.gov/petroleum/supply/weekly/schedule.php"
 ECB_URL = "https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html"
+# Free weekly economic calendar (Forex Factory's public feed): analysts' forecast for the EIA crude stocks change
+FF_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+FORECAST_LOG = DATA / "eia_forecasts.csv"
 MONTHS = {m: i for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July",
                                        "August", "September", "October", "November", "December"], 1)}
 
@@ -140,6 +143,35 @@ def recurring(start: dt.date, days: int = 75, eia_shifts: dict | None = None) ->
     return out
 
 
+def parse_ff(rows: list) -> dict[str, dict]:
+    """Forecast for the weekly EIA crude stocks change, by release date (ET)."""
+    out = {}
+    for r in rows or []:
+        if r.get("country") == "USD" and "crude oil inventories" in (r.get("title") or "").lower():
+            day = (r.get("date") or "")[:10]
+            if day:
+                out[day] = {"forecast": r.get("forecast") or "", "previous": r.get("previous") or ""}
+    return out
+
+
+def add_forecasts(events: list[dict], fc: dict[str, dict]) -> None:
+    """Show the forecast on the EIA event and keep a log, so the team builds its own history of surprises."""
+    for e in events:
+        f = fc.get(e["date"])
+        if f and e["title"].startswith("EIA weekly") and f["forecast"]:
+            e["forecast"] = f["forecast"]
+            e["note"] = (f"Analysts expect a change in US crude stocks of {f['forecast']} barrels (last week {f['previous'] or 'n/a'}). "
+                         "Price reacts to the gap between the real number and this forecast. " + e["note"])
+    try:
+        known = FORECAST_LOG.read_text(encoding="utf-8").splitlines() if FORECAST_LOG.exists() else ["release_date,forecast,previous"]
+        have = {line.split(",")[0] for line in known[1:]}
+        new = [f"{d},{v['forecast']},{v['previous']}" for d, v in sorted(fc.items()) if d not in have and v["forecast"]]
+        if new:
+            FORECAST_LOG.write_text("\n".join(known + new) + "\n", encoding="utf-8")
+    except OSError as exc:
+        log.info("forecast log: %s", exc)
+
+
 def sanction_deadlines(today: dt.date) -> list[dict]:
     out = []
     for p in programs(today):
@@ -168,6 +200,10 @@ async def refresh_calendar() -> None:
     except Exception as exc:  # noqa: BLE001
         notes.append(f"EIA schedule: {exc}")
     events += recurring(today, eia_shifts=shifts)
+    try:
+        add_forecasts(events, parse_ff((await fetch(FF_URL, headers={"User-Agent": "Mozilla/5.0"})).json()))
+    except Exception as exc:  # noqa: BLE001
+        notes.append(f"EIA forecast feed: {exc}")
     events += sanction_deadlines(today)
     try:
         events += load_json("calendar_manual.json").get("events", [])
