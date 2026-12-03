@@ -32,12 +32,10 @@ ACCOUNT_EUR = 3000      # the person's trading account (3 Dec 2026)
 EURUSD = 1.08           # approximate; only used to turn euros of risk into barrels
 
 KNOWLEDGE_GAPS = [
-    {"what": "Futures prices for 2024 to today, 1st to 4th month (a CSV export from your broker or TradingView)",
-     "why": "Our free futures curve history stops in April 2024, so the 'carry and trend' setup can only be checked on Brent spot since then."},
-    {"what": "Free intraday price history (years of 5-minute bars)",
-     "why": "Free sources give only about 60 days, so day-trade setups can't be backtested properly yet. Your journal fills this gap."},
-    {"what": "Analyst forecasts for the weekly EIA report, and an OPEC meeting calendar",
-     "why": "The surprise against the forecast moves price, not the raw number; Ilmanen reports trend works best in the days before OPEC meetings."},
+    {"what": "Nothing urgent right now",
+     "why": "Your TradingView exports filled the futures curve (Brent and WTI, 1st and 2nd month, to today) and the hourly prices "
+            "(2023 to today). The portal now collects analysts' EIA forecasts by itself each week, and OPEC meeting dates since "
+            "2000 are on file. Day-trade rules on the hourly data were a coin flip; your trade journal is the best next source."},
 ]
 
 # Round 5 (3 Dec 2026): complete trading systems from the 5 books you supplied, tested the same way
@@ -81,6 +79,13 @@ BOOK_SYSTEMS = [
      "verdict": "Passed", "result": "Only 2 held up when picked on 2023 to mid-2025 and checked on mid-2025 to today: follow the hedge fund flow, "
                                      "and 20-day breakout buys on Brent. Shown on the Playbook as current-market setups. Refinery runs, "
                                      "refiner margins, the dollar and weekly momentum looked good at first but failed the check."},
+    {"name": "Trend in the days before OPEC meetings (124 meetings, 2000-2025)", "book": "Round 10, Ilmanen, Expected Returns",
+     "verdict": "Rejected", "result": "Following the 20 or 60-day trend in the 5 or 10 days before a meeting won 57-65% of the time "
+                                       "before 2013, but made nothing after 2013 on Brent or WTI futures."},
+    {"name": "EIA weekly surprise (stocks change against the normal change for that week)", "book": "Round 10, Ilmanen / Kleinman",
+     "verdict": "Rejected", "result": "The surprise does move price on the release day (a bigger build than normal pushes oil down), "
+                                       "but the move is over by the close: trading it the day after lost money, and the small "
+                                       "pullback is smaller than costs. Useful for day traders at 16:30 Dutch time, not for swing trades."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
