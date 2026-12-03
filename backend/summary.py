@@ -230,7 +230,9 @@ def now() -> dict:
         warnings.append(f"{soon[0]['title']} is within 24 hours. Prices can jump at the release; consider waiting or trading smaller.")
     pb = store.get("playbook").data or {}
     playbook = [{"name": x["name"], "open": x.get("open"), "waiting": x.get("waiting")} for x in pb.get("setups", [])]
-    return {"price": _price(), "stories": _stories(), "signals": sig, "lean": lean(sig), "odds": odds(), "playbook": playbook, "upcoming": nxt,
+    return {"price": _price(), "stories": _stories(), "signals": sig, "lean": lean(sig), "odds": odds(), "playbook": playbook,
+            "meters": {k: v for k, v in (pb.get("meters") or {}).items() if k != "vote_table"} or None,
+            "high_prob": [{"name": x["name"], "active": x["active"], "dir": x["dir"]} for x in pb.get("high_prob", [])], "upcoming": nxt,
             "warnings": warnings, "generated": time.time()}
 
 

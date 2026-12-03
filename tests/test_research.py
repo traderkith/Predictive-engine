@@ -44,3 +44,12 @@ def test_vol_scale_shrinks_in_wild_markets():
     sc = playbook.vol_scale(research.Market._with_atr(engine.Prices(d, calm)))
     sw = playbook.vol_scale(research.Market._with_atr(engine.Prices(d, wild)))
     assert sc[-1] == 2.0 and sw[-1] < 0.5
+
+
+def test_direction_meter_reads_vote_table():
+    from backend.lab import playbook
+    table = {"0": {"p_up": 0.55, "days": 10, "p_up_design": 0.5, "p_up_confirm": 0.6},
+             "-3": {"p_up": 0.35, "days": 10, "p_up_design": 0.4, "p_up_confirm": 0.3}}
+    setups = [{"name": n, "open": {"dir": -1}} for n in "abc"]
+    m = playbook.direction_meter(setups, table)
+    assert m["vote"] == -3 and m["p_up"] == 0.35 and m["strong"]

@@ -38,7 +38,7 @@ JOBS = [
     Job("curve", prices.refresh_curve, every=30 * MIN, first_delay=20),
     Job("opec_production", eia.refresh_opec_production, every=24 * 60 * MIN, first_delay=25),
     Job("lab", refresh_lab, every=24 * 60 * MIN, first_delay=2),
-    Job("playbook", refresh_playbook, every=30 * MIN, first_delay=45),
+    Job("playbook", refresh_playbook, every=5 * MIN, first_delay=45),
 ]
 
 
