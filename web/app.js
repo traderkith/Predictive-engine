@@ -623,7 +623,7 @@
         <div class="eyebrow">Playbook</div>
         <h1>3 setups made it</h1>
         <p class="lead">The team tested ${d.tested} ideas from 8 desks on oil prices since 1988, after trading costs. These 3 kept working, and together they beat chance in the early years and stayed profitable in the recent years.</p>
-        <p>Traded together on a rolled futures index, they made about ${Math.round(F.design.per_year * 100)}% a year in 1988–2012 and about ${Math.round(F.confirm.per_year * 100)}% a year in 2013–2024. On Brent up to today: about ${Math.round(B.confirm.per_year * 100)}% a year since 2013. The worst drop from a peak was ${Math.round(F.all.max_drawdown * 100)}%, and ${F.up_years} of ${F.n_years} years were positive. It is a steady edge, not a money machine: size small.</p>
+        <p>Traded together on a rolled futures index, they made about ${Math.round(F.design.per_year * 100)}% a year in 1988–2012 and about ${Math.round(F.confirm.per_year * 100)}% a year since 2013. On Brent up to today: about ${Math.round(B.confirm.per_year * 100)}% a year since 2013. The worst drop from a peak was ${Math.round(F.all.max_drawdown * 100)}%, and ${F.up_years} of ${F.n_years} years were positive. It is a steady edge, not a money machine: size small.</p>
       </section>
       ${metersHtml(d.meters, d.high_prob)}
       <div class="card" style="margin-top:14px"><h3>High-probability setups</h3>
@@ -631,7 +631,7 @@
         ${(d.high_prob || []).map((x) => { const F = x.record.futures || {}, B = x.record.brent || {}; const g = (s) => s ? `${s.n} trades, won ${pct(s.win_rate)}, average ${spct(s.avg)}` : "too few trades";
           return `<div class="setup"><h4>${esc(x.name)} ${x.active ? `<span class="status ${x.dir > 0 ? "long" : "short"}">${x.dir > 0 ? "BUY" : "SELL"} now</span>` : '<span class="status wait">Not active</span>'}</h4>
           <p><b>Rule:</b> ${esc(x.rule)}</p>
-          <div class="facts"><span>Futures 1988–2012: ${g(F.design)}</span><span>Futures 2013–2024: ${g(F.confirm)}</span><span>Brent 1988–2012: ${g(B.design)}</span><span>Brent since 2013: ${g(B.confirm)}</span></div></div>`; }).join("")}
+          <div class="facts"><span>Futures 1988–2012: ${g(F.design)}</span><span>Futures since 2013: ${g(F.confirm)}</span><span>Brent 1988–2012: ${g(B.design)}</span><span>Brent since 2013: ${g(B.confirm)}</span></div></div>`; }).join("")}
         <p class="faint">Picked from 8 combinations written before testing, plus the nervous-market season filter (round 11). Few trades each, so treat the win rates as rough.</p></div>
       <div class="card" style="margin-top:14px"><h3>Right now</h3>${d.setups.map((s) => `<div class="setup">
           <h4>${esc(s.name)} ${setupStatus(s)} <span class="faint" style="font-size:12px">${esc(s.dept)} desk</span></h4>
@@ -649,7 +649,7 @@
           <p class="muted">Use the same size for every setup, and have at most 3 trades open at once (€90 at risk in total). If your broker's smallest CFD size is bigger than this, skip the trade rather than risk more.</p>
           <p><b>Size by how wild oil is.</b> Today use about <b>${num(d.size_now, 1)}×</b> your normal size ${d.size_now > 1.05 ? "(oil is calmer than usual)" : d.size_now < 0.95 ? "(oil is swinging more than usual)" : "(normal conditions)"}. Trading this way lifted the results in both test periods and cut the worst drop from ${Math.round(d.portfolio.futures_plain.all.max_drawdown * 100)}% to ${Math.round(F.all.max_drawdown * 100)}%.</p>
           <p class="muted">Expect losing runs: most breakout trades lose a little, and the profit comes from a few big trends. Many weeks nothing happens. That is normal.</p></div>
-        <div class="card"><h3>Year by year (Brent, all 3 setups, up to today)</h3>${yrs(B)}<h3 style="margin-top:16px">Year by year (futures index, all 3 setups)</h3>${yrs(F)}<p class="faint">The futures index stops in April 2024, when the free EIA futures data ended. Brent runs to today.</p></div>
+        <div class="card"><h3>Year by year (Brent, all 3 setups, up to today)</h3>${yrs(B)}<h3 style="margin-top:16px">Year by year (futures index, all 3 setups)</h3>${yrs(F)}<p class="faint">The futures index uses EIA data to April 2024 and your TradingView exports after that.</p></div>
       </div>
       <div class="card" style="margin-top:14px"><h3>Current-market setups</h3>
         <p class="muted">Edges that work in today's market (2023 to now) but lack the 30-year proof of the main setups. Picked on 2023 to mid-2025, then checked on mid-2025 to today. Size them smaller.</p>
@@ -659,7 +659,7 @@
           <table class="tbl"><thead><tr><th>Market</th><th>Picked on (2023 to mid 2025)</th><th>Checked on (mid 2025 to now)</th><th>Since 2013</th></tr></thead><tbody>${x.record.map((r) => `<tr><td>${esc(r.market)}</td><td>${esc(r.pick)}</td><td>${esc(r.check)}</td><td>${esc(r.since_2013)}</td></tr>`).join("")}</tbody></table></div>`).join("")}
         <p class="faint">Everything that was tested and did not work is kept in the Test lab tab, so it is never tested twice.</p></div>
       <div class="card" style="margin-top:14px"><h3>What the team still needs</h3>${d.knowledge_gaps.map((g) => `<p><b>${esc(g.what)}</b><br><span class="muted">${esc(g.why)}</span></p>`).join("")}</div>
-      <p class="fine">Not financial advice. Tests: rules fixed before testing; design years 1988–2012, confirmation 2013 onwards; ${(d.cost * 100).toFixed(2)}% costs per trade; false-discovery check across all ideas. The futures index holds the 2nd-month WTI contract and rolls monthly (EIA data to ${esc(d.futures_until)}); Brent spot runs to ${esc(d.as_of)}. Live prices are scaled to spot, so check your broker's price for the exact level. Checked ${ago(d.checked)}.</p>`;
+      <p class="fine">Not financial advice. Tests: rules fixed before testing; design years 1988–2012, confirmation 2013 onwards; ${(d.cost * 100).toFixed(2)}% costs per trade; false-discovery check across all ideas. The futures index holds WTI futures and rolls monthly (EIA data to April 2024, then your TradingView exports, to ${esc(d.futures_until)}); Brent spot runs to ${esc(d.as_of)}. Live prices are scaled to spot, so check your broker's price for the exact level. Checked ${ago(d.checked)}.</p>`;
   };
 
   /* ---------------- test lab ---------------- */

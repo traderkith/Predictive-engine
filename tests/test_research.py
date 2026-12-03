@@ -31,8 +31,8 @@ def test_futures_index_rolls_without_jumps():
     m = research.Market.load_futures()
     jumps = [abs(m.p.px[i] / m.p.px[i - 1] - 1) for i in range(1, len(m.p.px))]
     big = [m.p.dates[i + 1][:4] for i, j in enumerate(jumps) if j > 0.15]
-    # only the real crash days (1991 Gulf war, April 2020 negative oil), no monthly roll artefacts
-    assert set(big) <= {"1991", "2020"} and len(big) <= 8
+    # only the real crash days (1991 Gulf war, April 2020 negative oil, 8 April 2026), no monthly roll artefacts
+    assert set(big) <= {"1991", "2020", "2026"} and len(big) <= 9
 
 
 def test_vol_scale_shrinks_in_wild_markets():
@@ -53,3 +53,8 @@ def test_direction_meter_reads_vote_table():
     setups = [{"name": n, "open": {"dir": -1}} for n in "abc"]
     m = playbook.direction_meter(setups, table)
     assert m["vote"] == -3 and m["p_up"] == 0.35 and m["strong"]
+
+
+def test_futures_index_reaches_today_with_tradingview_data():
+    m = research.Market.load_futures()
+    assert m.p.dates[-1] >= "2026-12-01" and len(m.curve) == len(m.p.px)
