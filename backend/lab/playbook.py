@@ -273,7 +273,7 @@ SEEN = CACHE_DIR / "playbook_seen.json"
 
 
 def _notify_new(items: list[dict]) -> None:
-    """A Mac notification the first time each new trade appears."""
+    """A Mac notification (and a phone alert, if set up) the first time each new trade appears."""
     try:
         seen = set(json.loads(SEEN.read_text())) if SEEN.exists() else set()
     except Exception:  # noqa: BLE001
@@ -288,11 +288,13 @@ def _notify_new(items: list[dict]) -> None:
             seen.add(key)
             fresh.append((it, o))
     SEEN.write_text(json.dumps(sorted(seen)))
-    if sys.platform != "darwin":
-        return
+    from .. import phone
     for it, o in fresh:
         side = "BUY" if o["dir"] > 0 else "SELL"
         msg = f"{side} Brent around ${o['now']}" + (f", stop ${o['stop']}" if o.get("stop") else "")
+        phone.send(f"PLAYBOOK: {it['name']}\n{msg}")
+        if sys.platform != "darwin":
+            continue
         try:
             subprocess.run(["osascript", "-e", f'display notification "{msg}" with title "Playbook: {it["name"]}" sound name "Glass"'],
                            timeout=5, check=False)

@@ -20,6 +20,7 @@ from .lab import refresh_lab, refresh_playbook
 from .explain import explain_event
 from .core import DATA, ROOT, WEB, Job, env, run_job, store
 from .geo import assets
+from . import phone
 from .shock import PRESETS, calculate, cases
 from .sources import ais, calendar, cot, eia, gdelt, news, portwatch, prices, sanctions
 
@@ -39,6 +40,7 @@ JOBS = [
     Job("opec_production", eia.refresh_opec_production, every=24 * 60 * MIN, first_delay=25),
     Job("lab", refresh_lab, every=24 * 60 * MIN, first_delay=2),
     Job("playbook", refresh_playbook, every=5 * MIN, first_delay=45),
+    Job("phone_news", phone.news_alerts, every=10 * MIN, first_delay=90),
 ]
 
 
@@ -74,7 +76,8 @@ def _payload(key: str) -> JSONResponse:
 def status():
     return {"server_time": time.time(), "sources": store.status(),
             "keys": {"eia": bool(env("EIA_API_KEY")), "aisstream": bool(env("AISSTREAM_API_KEY")),
-                     "ig": bool(env("IG_API_KEY"))}}
+                     "ig": bool(env("IG_API_KEY")), "phone": phone.enabled(),
+                     "phone_token": bool(env("TELEGRAM_BOT_TOKEN"))}}
 
 
 for _key in ["prices", "curve", "eia", "cot", "events", "news", "ofac", "calendar", "ships", "opec_production"]:
@@ -117,7 +120,7 @@ def straits():
     return p
 
 
-KEY_NAMES = ["EIA_API_KEY", "AISSTREAM_API_KEY", "IG_API_KEY", "IG_USERNAME", "IG_PASSWORD"]
+KEY_NAMES = ["EIA_API_KEY", "AISSTREAM_API_KEY", "IG_API_KEY", "IG_USERNAME", "IG_PASSWORD", "TELEGRAM_BOT_TOKEN"]
 
 
 def write_env(updates: dict[str, str], path=None) -> None:
@@ -160,10 +163,33 @@ async def save_keys(request: Request, payload: dict = Body(...)):
         _start_ais()
     if "EIA_API_KEY" in updates:
         asyncio.create_task(eia.refresh_opec_production())
+    if "TELEGRAM_BOT_TOKEN" in updates:
+        os.environ.pop("TELEGRAM_CHAT_ID", None)  # a new bot: find the chat again on the test message
     if any(k.startswith("IG_") for k in updates):
         prices._ig_session.clear()
         asyncio.create_task(prices.refresh_prices())
     return {"saved": sorted(updates)}
+
+
+@app.post("/api/phone-test")
+def phone_test(request: Request):
+    """Find your Telegram chat (after you pressed Start in your bot) and send a test message."""
+    if request.client and request.client.host not in ("127.0.0.1", "::1", "localhost", "testclient"):
+        raise HTTPException(403, "Only from this computer.")
+    if not env("TELEGRAM_BOT_TOKEN"):
+        raise HTTPException(400, "Save your Telegram bot token first.")
+    try:
+        chat = env("TELEGRAM_CHAT_ID") or phone.find_chat()
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(400, f"Telegram did not accept the token: {exc}") from exc
+    if not chat:
+        raise HTTPException(400, "Open your bot in Telegram, press Start (or send it any message), then try again.")
+    if chat != env("TELEGRAM_CHAT_ID"):
+        write_env({"TELEGRAM_CHAT_ID": chat})
+        os.environ["TELEGRAM_CHAT_ID"] = chat
+    if not phone.send("Predictive Engine: phone alerts are on. You'll get new playbook trades and big red oil news here."):
+        raise HTTPException(400, "Telegram did not deliver the test message. Check the token and try again.")
+    return {"sent": True}
 
 
 @app.get("/api/now")
