@@ -65,6 +65,11 @@ BOOK_SYSTEMS = [
      "result": "Made the playbook worse in every period."},
     {"name": "55-day breakout with a trailing stop (4x daily move) instead of a 4-week exit", "book": "Carver, Systematic Trading",
      "verdict": "Close", "result": "Strong since 2013 (Sharpe 0.73) and positive in 2025-2026, but weak in 1988-2012 (t 1.3). Watched, not traded."},
+    {"name": "Direction odds from all pillars (Brent and WTI, 4 weeks ahead)", "book": "Your idea, round 6 (backend/lab/odds.py)",
+     "verdict": "Rejected", "result": "Walk-forward 2016-2026 with 31 inputs: once its odds were checked honestly, it was right 55.7% "
+                                       "of the time on Brent, exactly as often as 'oil rises' (55.7%). No skill beyond oil's drift."},
+    {"name": "Momentum tracker (will the trend continue or turn in 2 weeks?)", "book": "Your idea, round 6 (backend/lab/odds.py)",
+     "verdict": "Rejected", "result": "No better than a coin flip on Brent or WTI; its confident calls were wrong more often than right."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
