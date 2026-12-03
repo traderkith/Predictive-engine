@@ -70,6 +70,11 @@ BOOK_SYSTEMS = [
                                        "of the time on Brent, exactly as often as 'oil rises' (55.7%). No skill beyond oil's drift."},
     {"name": "Momentum tracker (will the trend continue or turn in 2 weeks?)", "book": "Your idea, round 6 (backend/lab/odds.py)",
      "verdict": "Rejected", "result": "No better than a coin flip on Brent or WTI; its confident calls were wrong more often than right."},
+    {"name": "15 more seasonal, trend and 1-5 day swing rules on Brent and WTI futures (1997-2026)", "book": "Round 8, your TradingView data",
+     "verdict": "Rejected", "result": "Turn of month, January/December, weekday and EIA-day effects, pre-OPEC trend, 100/250-day breakouts, "
+                                       "average crosses, volatility breakouts, weekly momentum, pullbacks and shock fades: none passed the "
+                                       "lucky-hit check. Oil does fall over weekends on average, but by less than trading costs. "
+                                       "The 250-day breakout is on watch (positive in both periods, not yet significant)."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
