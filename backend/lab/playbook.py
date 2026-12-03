@@ -40,7 +40,7 @@ KNOWLEDGE_GAPS = [
 ]
 
 # Round 5 (3 Dec 2026): complete trading systems from the 5 books you supplied, tested the same way
-# (continuous positions, sized by volatility, after costs; futures index 1988-2012 and 2013-2024, Brent 2025-today).
+# (continuous positions, sized by volatility, after costs; futures index 1988-2012 and 2013-2024, Brent 2025-today; the index now runs to today with TradingView data).
 BOOK_SYSTEMS = [
     {"name": "Trend at three speeds (EWMAC)", "book": "Carver, Systematic Trading", "verdict": "Rejected",
      "result": "Sharpe 0.34 then 0.33, with drops of over 70%. Weaker than the playbook."},

@@ -44,7 +44,7 @@ class Market:
     def load_futures(cls) -> "Market":
         """A tradable futures index: hold the 2nd-month WTI contract and roll it every month, as a futures
         or CFD trader really would. Includes the roll gain in backwardation and the roll cost in contango.
-        EIA's daily futures prices run from 1985 to April 2024."""
+        EIA's daily futures prices run from 1985 to April 2024; your TradingView exports continue it to today."""
         c = {k: dict(history.load(k)) for k in ("fut1", "fut2", "fut3", "fut4")}
         dates = sorted(set(c["fut1"]) & set(c["fut2"]) & set(c["fut3"]) & set(c["fut4"]))
         idx, px, curve = [], [], {}
@@ -63,6 +63,24 @@ class Market:
             idx.append(d)
             px.append(level)
             curve[k] = (c["fut1"][d], c["fut2"][d], c["fut4"][d])
+        # EIA stopped publishing futures prices in April 2024. Continue with your TradingView exports of the
+        # 1st and 2nd month (data/lab/history/tv_cl1.csv, tv_cl2.csv): hold the 1st month and roll it monthly.
+        # The curve check uses month 2 in place of month 4 there (same sign almost always).
+        t1, t2 = dict(history.load("tv_cl1")), dict(history.load("tv_cl2"))
+        last = dates[-1] if dates else None
+        if last and last in t1:
+            more = sorted(d for d in set(t1) & set(t2) if d > last and t1[d] > 0 and t2[d] > 0)
+            prev, last_roll_month = last, None
+            for d in more:
+                rolled = (abs(t1[d] - t2[prev]) < abs(t1[d] - t1[prev]) and 15 <= int(d[8:10]) <= 28
+                          and d[:7] != last_roll_month)
+                if rolled:
+                    last_roll_month = d[:7]
+                level *= t1[d] / (t2[prev] if rolled else t1[prev])
+                idx.append(d)
+                px.append(level)
+                curve[len(idx) - 1] = (t1[d], t2[d], t2[d])
+                prev = d
         p = engine.Prices(idx, px)
         m = cls._with_atr(p)
         m.kind, m.curve = "futures", curve
