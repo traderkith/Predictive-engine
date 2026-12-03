@@ -228,7 +228,9 @@ def now() -> dict:
     soon = [e for e in nxt if e["time"] - time.time() < 24 * 3600]
     if soon:
         warnings.append(f"{soon[0]['title']} is within 24 hours. Prices can jump at the release; consider waiting or trading smaller.")
-    return {"price": _price(), "stories": _stories(), "signals": sig, "lean": lean(sig), "odds": odds(), "upcoming": nxt,
+    pb = store.get("playbook").data or {}
+    playbook = [{"name": x["name"], "open": x.get("open"), "waiting": x.get("waiting")} for x in pb.get("setups", [])]
+    return {"price": _price(), "stories": _stories(), "signals": sig, "lean": lean(sig), "odds": odds(), "playbook": playbook, "upcoming": nxt,
             "warnings": warnings, "generated": time.time()}
 
 

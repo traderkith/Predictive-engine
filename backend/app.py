@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .brain import brain
-from .lab import refresh_lab
+from .lab import refresh_lab, refresh_playbook
 from .explain import explain_event
 from .core import DATA, ROOT, WEB, Job, env, run_job, store
 from .geo import assets
@@ -38,6 +38,7 @@ JOBS = [
     Job("curve", prices.refresh_curve, every=30 * MIN, first_delay=20),
     Job("opec_production", eia.refresh_opec_production, every=24 * 60 * MIN, first_delay=25),
     Job("lab", refresh_lab, every=24 * 60 * MIN, first_delay=2),
+    Job("playbook", refresh_playbook, every=30 * MIN, first_delay=45),
 ]
 
 
@@ -177,6 +178,12 @@ def lab():
     return store.payload("lab")
 
 
+@app.get("/api/playbook")
+def playbook_get():
+    """Tested setups, their track record, and which ones have a trade open right now."""
+    return store.payload("playbook")
+
+
 @app.get("/api/journal")
 def journal_get():
     from . import journal
@@ -289,6 +296,17 @@ def alerts():
                           "reason": e["place"], "headline": e["headline"], "url": e["url"], "bias": "bullish",
                           "plain": explain_event(e["what"], e["near"], e["km"], e["level"]),
                           "category": "Conflict", "lon": e["lon"], "lat": e["lat"]})
+    for sp in ((store.get("playbook").data or {}).get("setups") or []):
+        o = sp.get("open")
+        if o and not o.get("state"):
+            t = timegm(time.strptime(o["entry_date"], "%Y-%m-%d"))
+            if time.time() - t < 3 * 86400:
+                side = "Buy" if o["dir"] > 0 else "Sell"
+                items.append({"kind": "setup", "level": "red", "time": t, "category": "Playbook trade",
+                              "title": f"Playbook: {side} Brent ({sp['name']})",
+                              "reason": f"Tested setup fired. Stop {o['stop_pct']}% away; hold until about {o['exit_by']}." if o.get("stop_pct")
+                              else f"Tested setup fired. Hold until about {o['exit_by']}.",
+                              "bias": "bullish" if o["dir"] > 0 else "bearish", "url": "#playbook"})
     items.sort(key=lambda i: -i["time"])
     return {"items": items[:150]}
 

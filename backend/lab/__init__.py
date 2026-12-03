@@ -20,3 +20,10 @@ async def refresh_lab() -> None:
     notes = await history.download()
     store.put("lab", await asyncio.to_thread(engine.run, _curve_now()), source=SOURCE, latency="daily",
               note=("Using saved history for: " + "; ".join(notes)) if notes else "")
+
+
+async def refresh_playbook() -> None:
+    """Re-check the playbook setups against the latest prices (heavy research re-runs once a day)."""
+    from . import playbook
+    store.put("playbook", await asyncio.to_thread(playbook.refresh), source="Research desk: 27 tested hypotheses",
+              latency="checked every 30 minutes")

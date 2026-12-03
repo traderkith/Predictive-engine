@@ -332,6 +332,10 @@
     const signal = (s) => `<div class="sig"><span class="arrow ${s.points}">${s.points === "up" ? "▲" : s.points === "down" ? "▼" : "●"}</span>
       <div><b>${esc(s.name)}</b><p>${esc(s.why)}</p>${s.tested && s.tested.label ? `<div class="tested ${s.tested.verdict}">${esc(s.tested.label)}. ${esc(s.tested.line)}</div>` : ""}</div></div>`;
     const O = n.odds;
+    const PB = n.playbook || [];
+    const pbBox = PB.length ? `<div class="pb-now"><div class="eyebrow">Playbook (tested setups)</div>${PB.map((x) => `<div class="row">${x.open
+        ? `<span class="status ${x.open.dir > 0 ? "long" : "short"}">${x.open.dir > 0 ? "BUY" : "SELL"}</span>` : '<span class="status wait">No trade</span>'}<b>${esc(x.name)}</b></div>`).join("")}
+        <p class="muted" style="margin:6px 0 0">These are the only signals that passed the full tests. <a href="#playbook">Details, stops and exits ›</a></p></div>` : "";
     const clash = O && O.p_up != null && L.tone !== "none" && (L.tone === "up") !== (O.p_up >= 0.5);
     const oddsBox = O ? `<div class="odds-box"><div class="eyebrow">History-tested odds</div>
         ${O.p_up != null ? `<div><b class="big">${O.pct}% chance Brent is ${O.word} in 4 weeks</b></div>
@@ -351,6 +355,7 @@
         <h1>${esc(L.word)}</h1>
         <p class="lead">${L.up} of ${L.total} signals point to higher oil prices, ${L.down} to lower. Agreement is ${esc(L.strength)}.</p>
         <p>${esc(L.idea)}</p>
+        ${pbBox}
         ${oddsBox}
         ${n.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}
       </section>
@@ -551,6 +556,71 @@
   };
 
 
+  /* ---------------- playbook ---------------- */
+  const sideWord = (d) => (d > 0 ? "BUY" : "SELL");
+  const setupStatus = (s) => s.open
+    ? `<span class="status ${s.open.dir > 0 ? "long" : "short"}">${sideWord(s.open.dir)}${s.open.state ? " (in position)" : s.open.new_today ? " (new today)" : ` since ${esc(s.open.entry_date)}`}</span>`
+    : '<span class="status wait">No trade</span>';
+  renderers.playbook = async () => {
+    const r = await api("/api/playbook");
+    const d = r.data;
+    if (!d) { $("#pb-body").innerHTML = `<div class="empty">The research desk is still testing (about a minute after start). ${r.error ? esc(r.error) : ""}</div>`; return; }
+    const F = d.portfolio.futures, B = d.portfolio.brent;
+    const yrs = (p) => p ? `<div class="years">${Object.entries(p.years).map(([y, v]) => `<span class="${v >= 0 ? "up" : "down"}">${y} ${v >= 0 ? "+" : ""}${Math.round(v * 100)}%</span>`).join("")}</div>` : "";
+    const track = (s) => {
+      const f = s.full, x = s.brent_since_2013;
+      return `<div class="facts">
+        <span>${f.n} trades since 1988 · won <b>${pct(f.win_rate)}</b></span>
+        <span>Average win <b class="up">${spct(f.avg_win)}</b> · average loss <b class="down">${spct(f.avg_loss)}</b></span>
+        <span>For every $1 lost, won <b>$${num(f.profit_factor, 2)}</b></span>
+        <span class="muted">About ${Math.round(f.per_year)} trades a year · after costs</span>
+        ${x ? `<span class="muted">Brent since 2013: ${x.n} trades, average ${spct(x.avg)}</span>` : ""}
+      </div>`;
+    };
+    const openBox = (s) => {
+      const o = s.open;
+      if (!o) return `<div class="today">${esc(s.waiting || "")}</div>`;
+      if (o.state) return `<div class="today"><b>${sideWord(o.dir)} Brent now (about $${num(o.now)}).</b> ${esc(o.note)}</div>`;
+      return `<div class="today"><b>${sideWord(o.dir)} Brent, opened ${esc(o.entry_date)} at about $${num(o.entry)}.</b> Now ${o.pnl_pct >= 0 ? "+" : ""}${num(o.pnl_pct, 1)}%.
+        ${o.stop ? `Stop-loss ${o.stop_pct}% from entry (about $${num(o.stop_dist)} a barrel).` : "No stop: exit on time."} Close by about ${esc(o.exit_by)} (${o.days_left} trading days left).</div>`;
+    };
+    $("#pb-body").innerHTML = `
+      <section class="hero">
+        <div class="eyebrow">Playbook</div>
+        <h1>3 setups made it</h1>
+        <p class="lead">The team tested ${d.tested} ideas from 8 desks on oil prices since 1988, after trading costs. These 3 kept working, and together they beat chance in the early years and stayed profitable in the recent years.</p>
+        <p>Traded together on a rolled futures index, they made about ${Math.round(F.design.per_year * 100)}% a year in 1988–2012 and about ${Math.round(F.confirm.per_year * 100)}% a year in 2013–2024. On Brent up to today: about ${Math.round(B.confirm.per_year * 100)}% a year since 2013. The worst drop from a peak was ${Math.round(F.all.max_drawdown * 100)}%, and ${F.up_years} of ${F.n_years} years were positive. It is a steady edge, not a money machine: size small.</p>
+      </section>
+      <div class="card"><h3>Right now</h3>${d.setups.map((s) => `<div class="setup">
+          <h4>${esc(s.name)} ${setupStatus(s)} <span class="faint" style="font-size:12px">${esc(s.dept)} desk</span></h4>
+          ${openBox(s)}
+          <p><b>Rule:</b> ${esc(s.rule)}</p>
+          <p class="muted">${esc(s.why)}</p>
+          ${track(s)}
+          <details><summary>Last trades</summary><table class="tbl cases"><thead><tr><th>Opened</th><th>Side</th><th>Closed</th><th class="num">Result</th><th>Exit</th></tr></thead><tbody>${
+            s.recent_trades.map((t) => `<tr><td class="mono">${esc(t.date)}</td><td>${sideWord(t.dir)}</td><td class="mono">${esc(t.exit_date)}</td><td class="num ${t.ret >= 0 ? "up" : "down"}">${spct(t.ret)}</td><td>${t.exit === "stop" ? "stop-loss" : "on time"}</td></tr>`).join("")}</tbody></table>
+            <p class="faint mono">From your books: ${esc(s.books.join(", "))}</p></details>
+        </div>`).join("")}</div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card"><h3>How much to risk</h3>
+          <p>Risk about <b>1% of your account</b> per trade. Position size = 1% of your account ÷ the stop distance. Example: a 10,000 account and a $4 stop means about 100 of risk, so 25 barrels.</p>
+          <p><b>Size by how wild oil is.</b> Today use about <b>${num(d.size_now, 1)}×</b> your normal size ${d.size_now > 1.05 ? "(oil is calmer than usual)" : d.size_now < 0.95 ? "(oil is swinging more than usual)" : "(normal conditions)"}. Trading this way lifted the results in both test periods and cut the worst drop from ${Math.round(d.portfolio.futures_plain.all.max_drawdown * 100)}% to ${Math.round(F.all.max_drawdown * 100)}%.</p>
+          <p class="muted">Expect losing runs: most breakout trades lose a little, and the profit comes from a few big trends. Many weeks nothing happens. That is normal.</p></div>
+        <div class="card"><h3>Year by year (futures index, all 3 setups)</h3>${yrs(F)}</div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>What each desk found</h3>
+        <table class="tbl"><thead><tr><th>Desk</th><th class="num">Ideas tested</th><th>Made the playbook</th></tr></thead><tbody>${
+          d.departments.map((x) => `<tr><td>${esc(x.dept)}</td><td class="num">${x.tested}</td><td>${x.kept.length ? esc(x.kept.join(", ")) : '<span class="muted">none passed</span>'}</td></tr>`).join("")}</tbody></table>
+        <details><summary>All ${d.tested} ideas and why most were rejected</summary>${d.hypotheses.map((h) => `<div class="rule"><h4>${esc(h.name)} <span class="verdict ${h.verdict === "solid" ? "works" : h.verdict === "watch" ? "promising" : "no"}">${h.verdict === "solid" ? "Solid" : h.verdict === "watch" ? "Close" : "Rejected"}</span> <span class="faint" style="font-size:12px">${esc(h.dept)}</span></h4>
+          <p>${esc(h.rule)}</p>${h.full ? `<div class="facts"><span>${h.full.n} trades · won ${pct(h.full.win_rate)} · average ${spct(h.full.avg)} after costs</span>${h.reasons.length ? `<span class="muted">${esc(h.reasons.join("; "))}</span>` : ""}</div>` : '<p class="muted">Too few cases.</p>'}</div>`).join("")}</details>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Pro systems from your 5 new books</h3>
+        <p class="muted">Each book's complete system was tested on oil the same strict way. None beat the playbook.</p>
+        ${(d.book_systems || []).map((x) => `<div class="rule"><h4>${esc(x.name)} <span class="verdict ${x.verdict === "Passed" ? "works" : x.verdict === "Close" ? "promising" : "no"}">${esc(x.verdict)}</span> <span class="faint" style="font-size:12px">${esc(x.book)}</span></h4><p class="muted">${esc(x.result)}</p></div>`).join("")}</div>
+      <div class="card" style="margin-top:14px"><h3>What the team still needs</h3>${d.knowledge_gaps.map((g) => `<p><b>${esc(g.what)}</b><br><span class="muted">${esc(g.why)}</span></p>`).join("")}</div>
+      <p class="fine">Not financial advice. Tests: rules fixed before testing; design years 1988–2012, confirmation 2013 onwards; ${(d.cost * 100).toFixed(2)}% costs per trade; false-discovery check across all ideas. The futures index holds the 2nd-month WTI contract and rolls monthly (EIA data to ${esc(d.futures_until)}); Brent spot runs to ${esc(d.as_of)}. Live prices are scaled to spot, so check your broker's price for the exact level. Checked ${ago(d.checked)}.</p>`;
+  };
+
   /* ---------------- test lab ---------------- */
   const pct = (v, d = 0) => (v == null ? "" : (v * 100).toFixed(d) + "%");
   const spct = (v) => (v == null ? "" : (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%");
@@ -683,7 +753,7 @@
 
   /* ---------------- sources ---------------- */
   const NAMES = { prices: "Brent and WTI prices", curve: "Futures curve", events: "Conflict events (GDELT)", news: "News", cot: "COT positioning",
-    eia: "US inventories (EIA)", calendar: "Calendar", ofac: "OFAC sanctions actions", straits: "Strait transits (IMF PortWatch)", ships: "Live tankers (aisstream + Digitraffic)", opec_production: "OPEC+ production (EIA)", lab: "Strategy test lab (history)" };
+    eia: "US inventories (EIA)", calendar: "Calendar", ofac: "OFAC sanctions actions", straits: "Strait transits (IMF PortWatch)", ships: "Live tankers (aisstream + Digitraffic)", opec_production: "OPEC+ production (EIA)", lab: "Strategy test lab (history)", playbook: "Playbook (tested setups)" };
   renderers.sources = async () => {
     const s = await api("/api/status");
     $("#src-table").innerHTML = `<thead><tr><th></th><th>Feed</th><th>Source</th><th>Freshness</th><th>Last update</th><th>Notes</th></tr></thead><tbody>${
