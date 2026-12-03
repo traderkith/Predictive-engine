@@ -177,7 +177,7 @@
 
   <section class="view" id="v-brain"><div class="page">
     <h2>Books</h2>
-    <p class="intro" id="brain-intro">Search what your 40 books say about oil and geopolitics.</p>
+    <p class="intro" id="brain-intro">Search what your books and research papers say about oil and geopolitics.</p>
     <div class="guide" data-guide="brain"></div>
     <div class="toolbar"><input type="search" id="brain-q" placeholder="e.g. spare capacity, Hormuz, sanctions Russia, backwardation" style="min-width:420px"></div>
     <div class="card tight"><div id="brain-list"><div class="empty">Type a question or a topic.</div></div></div>
@@ -194,6 +194,15 @@
           <label><span>IG API key <span id="k-ig"></span></span><input type="password" id="key-IG_API_KEY" autocomplete="off"></label>
           <label><span>IG demo username</span><input type="text" id="key-IG_USERNAME" autocomplete="off"></label>
           <label><span>IG demo password</span><input type="password" id="key-IG_PASSWORD" autocomplete="off"></label>
+        </details>
+        <details><summary class="muted">Phone alerts with Telegram (free), optional <span id="k-phone"></span></summary>
+          <ol class="muted" style="margin:6px 0 8px 18px;padding:0">
+            <li>In Telegram, search for <b>@BotFather</b>, send <b>/newbot</b> and pick any name. It replies with a token.</li>
+            <li>Tap the link to your new bot and press <b>Start</b>.</li>
+            <li>Paste the token below, click <b>Save keys</b>, then <b>Send test message</b>.</li>
+          </ol>
+          <label><span>Telegram bot token</span><input type="password" id="key-TELEGRAM_BOT_TOKEN" placeholder="123456789:AA..." autocomplete="off"></label>
+          <div><button id="phone-test" class="btn" type="button">Send test message</button> <span id="phone-msg" class="muted"></span></div>
         </details>
         <div><button id="key-save" class="btn">Save keys</button> <span id="key-msg" class="muted"></span></div>
       </div>

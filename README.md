@@ -5,7 +5,7 @@ A private, real-time dashboard for trading oil around geopolitics. It runs on yo
 What you get:
 
 - **Globe map**: tanker routes, pipelines, the main oil fields (Brent-linked and WTI-linked), export terminals, the 10 key straits with tanker traffic versus normal, conflicts and strikes near oil assets, and sanctioned countries. Everything is coloured red, orange or green by impact.
-- **Alerts feed**: red and orange news, strait anomalies and conflict events, each with the matching rule from the mega brain (the 1,043 oil and geopolitics items from the books).
+- **Alerts feed**: red and orange news, strait anomalies and conflict events, each with the matching rule from the mega brain (the oil and geopolitics items from the books and research papers in the library).
 - **Tabs**: News (red, orange, green), Sanctions (with end and renewal dates), Calendar (FOMC, ECB, EIA, COT, OPEC+), OPEC+ production, COT positioning, US inventories, the supply-shock calculator seeded from historical shocks, a mega brain search, and a data-source health page.
 
 ## Start it (first time, about 5 minutes)
@@ -25,6 +25,8 @@ Open the **Data sources** tab in the portal, paste the key in the **Your free ke
 4. **EIA key** (1 minute): unlocks OPEC+ production by country. Go to <https://www.eia.gov/opendata/register.php>, fill in your name and email, and copy the key from the email into `EIA_API_KEY=`.
 5. **aisstream.io key** (2 minutes): shows live tankers near the straits. aisstream.io shuts down on 31 December 2026 and no longer accepts new sign-ups; after that date the portal switches it off by itself. Go to <https://aisstream.io>, sign in with GitHub, open **API Keys**, create one, and paste it into `AISSTREAM_API_KEY=`.
 6. **IG demo account** (5 minutes, no money needed): real-time Brent and WTI prices instead of 15-minute delayed ones. Create a demo account at ig.com, then in My IG go to **Settings > API keys**, create a key for the demo account, and fill in `IG_API_KEY=`, `IG_USERNAME=` and `IG_PASSWORD=` with your demo login.
+
+7. **Telegram phone alerts** (2 minutes): new playbook trades and big red oil news on your phone. In Telegram, message **@BotFather**, send `/newbot` and pick a name; it replies with a token. Open your new bot and press **Start**. Paste the token in the **Telegram bot token** box (under "Phone alerts"), click **Save keys**, then **Send test message**. Alerts only go out while the portal runs on your Mac.
 
 ## Change it yourself
 
