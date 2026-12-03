@@ -111,6 +111,10 @@ BOOK_SYSTEMS = [
                                        "1 to 5-day momentum only when the fear index is high: worked after 2013 but lost before. "
                                        "Fading the first hour after the EIA report (hourly WTI, 2023-2026): lost money, the move tends "
                                        "to continue. Brent curve slope alone: positive but already covered by the curve and trend setup."},
+    {"name": "Brent and diesel (ICE gasoil) price gap far from normal (round 14)", "book": "Cummins and Bucca; Granger (your SSRN papers)",
+     "verdict": "Close", "result": "Betting the gap closes lost its edge after 2013. Trading Brent in the direction of the gap looked strong at "
+                                    "first, but much of that came from contract roll days; cleaned up it is positive in every period but not "
+                                    "clearly beyond luck, and it failed with US heating oil. Watched; retest when the 2nd-month gasoil arrives."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
