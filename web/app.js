@@ -825,10 +825,12 @@
     const k = s.keys;
     const mark = (on) => on ? '<span class="up">✓ saved</span>' : '<span class="faint">not added</span>';
     $("#k-eia").innerHTML = mark(k.eia); $("#k-ais").innerHTML = mark(k.aisstream); $("#k-ig").innerHTML = mark(k.ig);
+    $("#k-phone").innerHTML = k.phone ? '<span class="up">✓ on</span>' : (k.phone_token ? '<span class="faint">send a test message to finish</span>' : "");
     $("#keys").innerHTML = `
       <div class="ev"><span class="dot ${k.eia ? "green" : "grey"}"></span><span><b>EIA key</b> ${k.eia ? "added" : "not added"}: unlocks OPEC+ production by country. Free in one minute at <a href="https://www.eia.gov/opendata/register.php" target="_blank" rel="noopener">eia.gov/opendata</a>.</span></div>
       <div class="ev"><span class="dot ${k.aisstream ? "green" : "grey"}"></span><span><b>aisstream.io key</b> ${k.aisstream ? "added" : "not added"}: live tankers near the straits until 31 December 2026, when aisstream.io shuts down. Baltic tankers (Finland's free Digitraffic) and daily strait counts (IMF PortWatch) need no key and keep working.</span></div>
       <div class="ev"><span class="dot ${k.ig ? "green" : "grey"}"></span><span><b>IG demo API</b> ${k.ig ? "added" : "not added"}: real-time Brent and WTI instead of 15-minute delayed prices.</span></div>
+      <div class="ev"><span class="dot ${k.phone ? "green" : "grey"}"></span><span><b>Phone alerts (Telegram)</b> ${k.phone ? "on" : "off"}: new playbook trades and big red oil news on your phone, also when you are away from the Mac. The Mac must be on.</span></div>
       <div class="faint" style="margin-top:6px">Paste keys in the box at the top of this page.</div>`;
   };
 
@@ -848,6 +850,19 @@
       setTimeout(() => renderers.sources(), 5000);
     } catch (e) { msg.innerHTML = `<span class="down">Not saved: ${esc(e.message)}</span>`; }
     $("#key-save").disabled = false;
+  });
+
+  $("#phone-test").addEventListener("click", async () => {
+    const msg = $("#phone-msg");
+    $("#phone-test").disabled = true; msg.textContent = "Sending…";
+    try {
+      const r = await fetch("/api/phone-test", { method: "POST" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.detail || r.status);
+      msg.innerHTML = '<span class="up">Sent. Check your phone.</span>';
+      renderers.sources();
+    } catch (e) { msg.innerHTML = `<span class="down">${esc(e.message)}</span>`; }
+    $("#phone-test").disabled = false;
   });
 
   /* ---------------- beginner guides ---------------- */

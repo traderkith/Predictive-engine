@@ -26,6 +26,8 @@ Open the **Data sources** tab in the portal, paste the key in the **Your free ke
 5. **aisstream.io key** (2 minutes): shows live tankers near the straits. aisstream.io shuts down on 31 December 2026 and no longer accepts new sign-ups; after that date the portal switches it off by itself. Go to <https://aisstream.io>, sign in with GitHub, open **API Keys**, create one, and paste it into `AISSTREAM_API_KEY=`.
 6. **IG demo account** (5 minutes, no money needed): real-time Brent and WTI prices instead of 15-minute delayed ones. Create a demo account at ig.com, then in My IG go to **Settings > API keys**, create a key for the demo account, and fill in `IG_API_KEY=`, `IG_USERNAME=` and `IG_PASSWORD=` with your demo login.
 
+7. **Telegram phone alerts** (2 minutes): new playbook trades and big red oil news on your phone. In Telegram, message **@BotFather**, send `/newbot` and pick a name; it replies with a token. Open your new bot and press **Start**. Paste the token in the **Telegram bot token** box (under "Phone alerts"), click **Save keys**, then **Send test message**. Alerts only go out while the portal runs on your Mac.
+
 ## Change it yourself
 
 Everything that is opinion or a list lives in plain files in the **data** folder, so you can edit it without touching code:
