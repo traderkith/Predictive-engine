@@ -99,6 +99,12 @@ BOOK_SYSTEMS = [
      "verdict": "Passed", "result": "Only the season setup changes: in nervous markets it won 70-78% of trades on Brent and WTI, in calm "
                                      "markets it lost money since 2013. Added as 'Season trade in a nervous market'. The filter did not help "
                                      "the breakout, curve, hedge fund or 20-day setups."},
+    {"name": "82 cross-product energy patterns: crude, gasoline, heating oil and natural gas (2001-2026)", "book": "Round 12, your NinjaTrader list",
+     "verdict": "Rejected", "result": "Tested whether a big move in one product leads another the next day, refiner margin, oil versus gas "
+                                       "and diesel versus gasoline price ratios returning to normal, one product's trend predicting another, "
+                                       "and buying the strongest or selling the weakest energy each month. None passed the lucky-hit check. "
+                                       "Closest: when the refiner margin is far from normal, crude followed it (positive in every period, "
+                                       "but never clearly beyond luck). Watched, not traded."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
