@@ -632,7 +632,7 @@
           return `<div class="setup"><h4>${esc(x.name)} ${x.active ? `<span class="status ${x.dir > 0 ? "long" : "short"}">${x.dir > 0 ? "BUY" : "SELL"} now</span>` : '<span class="status wait">Not active</span>'}</h4>
           <p><b>Rule:</b> ${esc(x.rule)}</p>
           <div class="facts"><span>Futures 1988–2012: ${g(F.design)}</span><span>Futures 2013–2024: ${g(F.confirm)}</span><span>Brent 1988–2012: ${g(B.design)}</span><span>Brent since 2013: ${g(B.confirm)}</span></div></div>`; }).join("")}
-        <p class="faint">Picked from 8 combinations written before testing. Few trades each, so treat the win rates as rough.</p></div>
+        <p class="faint">Picked from 8 combinations written before testing, plus the nervous-market season filter (round 11). Few trades each, so treat the win rates as rough.</p></div>
       <div class="card" style="margin-top:14px"><h3>Right now</h3>${d.setups.map((s) => `<div class="setup">
           <h4>${esc(s.name)} ${setupStatus(s)} <span class="faint" style="font-size:12px">${esc(s.dept)} desk</span></h4>
           ${openBox(s)}
