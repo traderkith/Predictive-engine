@@ -649,7 +649,7 @@
           <p class="muted">Use the same size for every setup, and have at most 3 trades open at once (€90 at risk in total). If your broker's smallest CFD size is bigger than this, skip the trade rather than risk more.</p>
           <p><b>Size by how wild oil is.</b> Today use about <b>${num(d.size_now, 1)}×</b> your normal size ${d.size_now > 1.05 ? "(oil is calmer than usual)" : d.size_now < 0.95 ? "(oil is swinging more than usual)" : "(normal conditions)"}. Trading this way lifted the results in both test periods and cut the worst drop from ${Math.round(d.portfolio.futures_plain.all.max_drawdown * 100)}% to ${Math.round(F.all.max_drawdown * 100)}%.</p>
           <p class="muted">Expect losing runs: most breakout trades lose a little, and the profit comes from a few big trends. Many weeks nothing happens. That is normal.</p></div>
-        <div class="card"><h3>Year by year (futures index, all 3 setups)</h3>${yrs(F)}</div>
+        <div class="card"><h3>Year by year (Brent, all 3 setups, up to today)</h3>${yrs(B)}<h3 style="margin-top:16px">Year by year (futures index, all 3 setups)</h3>${yrs(F)}<p class="faint">The futures index stops in April 2024, when the free EIA futures data ended. Brent runs to today.</p></div>
       </div>
       <div class="card" style="margin-top:14px"><h3>Current-market setups</h3>
         <p class="muted">Edges that work in today's market (2023 to now) but lack the 30-year proof of the main setups. Picked on 2023 to mid-2025, then checked on mid-2025 to today. Size them smaller.</p>
