@@ -92,3 +92,9 @@ The **Playbook** tab shows the setups that survived the research desk (`backend/
 Three setups made it: the 55-day breakout, spring strength and autumn weakness, and carry and trend agreeing. Traded together, they beat chance in the design years and stayed profitable afterwards. The portal checks them every 30 minutes (`backend/lab/playbook.py`), shows any open trade with its stop and exit date, adds new trades to the alerts, and sends a Mac notification.
 
 Extra free history used: the Geopolitical Risk index (Caldara and Iacoviello, daily since 1985), Yahoo daily dollar index, S&P 500, VIX and 10-year yield, and EIA petrol, diesel, Cushing, refinery and US output data.
+
+### Meters and high-probability setups
+- **Direction meter**: how often oil was higher 4 weeks later, on the futures index since 1988, when the same number of Playbook setups leaned up or down as today. It updates every 5 minutes with the live price.
+- **Momentum meter**: live trend strength (Carver's EWMAC blend, −20 to +20) and whether it is building or fading. It is descriptive, not a forecast.
+- **High-probability setups**: rare combinations of the Playbook setups that won about 60% or more of their trades in both test periods, on futures and on Brent.
+- `backend/lab/odds.py` holds the rejected all-pillar direction and momentum models (walk-forward, calibrated, test period 2016–2026), kept for the record.

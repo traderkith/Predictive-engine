@@ -65,6 +65,11 @@ BOOK_SYSTEMS = [
      "result": "Made the playbook worse in every period."},
     {"name": "55-day breakout with a trailing stop (4x daily move) instead of a 4-week exit", "book": "Carver, Systematic Trading",
      "verdict": "Close", "result": "Strong since 2013 (Sharpe 0.73) and positive in 2025-2026, but weak in 1988-2012 (t 1.3). Watched, not traded."},
+    {"name": "Direction odds from all pillars (Brent and WTI, 4 weeks ahead)", "book": "Your idea, round 6 (backend/lab/odds.py)",
+     "verdict": "Rejected", "result": "Walk-forward 2016-2026 with 31 inputs: once its odds were checked honestly, it was right 55.7% "
+                                       "of the time on Brent, exactly as often as 'oil rises' (55.7%). No skill beyond oil's drift."},
+    {"name": "Momentum tracker (will the trend continue or turn in 2 weeks?)", "book": "Your idea, round 6 (backend/lab/odds.py)",
+     "verdict": "Rejected", "result": "No better than a coin flip on Brent or WTI; its confident calls were wrong more often than right."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
@@ -254,6 +259,125 @@ def _notify_new(items: list[dict]) -> None:
             log.warning("notification failed: %s", exc)
 
 
+# ---------------------------------------------------------------- high-probability selection (round 7)
+# Chosen 3 Dec 2026 from 8 pre-written combinations of the playbook setups: kept only those that won at least
+# about 60% of their trades in BOTH 1988-2012 and 2013 onwards, on the futures index and on Brent. They fire
+# rarely (one to three times a year), so each result rests on few trades. Plain 'spring buy' also passed
+# but is kept out: adding the trend condition gave higher returns on the same trades.
+HIGH_PROB = [
+    {"id": "all_agree_long", "name": "Full agreement: buy",
+     "rule": "Buy when all 3 setups lean up at once (breakout long, spring season, curve and trend up). Hold 4 weeks."},
+    {"id": "spring_with_trend", "name": "Spring buy with the trend",
+     "rule": "Buy on the first trading day of February, March or April, but only if Brent is up over 1, 3 and 12 months combined. Hold 4 weeks."},
+    {"id": "autumn_break_short", "name": "Autumn breakdown in a wild market: sell",
+     "rule": "Sell when the 55-day breakout is short AND the autumn season is short AND oil swings more than its 1-year normal. Hold 4 weeks."},
+]
+
+
+def _high_prob_signals(m: research.Market) -> dict[str, dict[int, int]]:
+    hy = {h.id: h for h in research.build(m)}
+    px, n = m.p.px, len(m.p.px)
+    pos = {k: _daily_positions(m, hy[k]) for k in ("donchian55", "season", "carry_trend", "tsmom") if k in hy}
+    trio = ["donchian55", "season", "carry_trend"] if "carry_trend" in pos else ["donchian55", "season", "tsmom"]
+    nxt = lambda k, i: pos[k][min(i + 1, n - 1)]
+    lr = [0.0] + [math.log(px[i] / px[i - 1]) for i in range(1, n)]
+    wild = [i >= 250 and statistics.pstdev(lr[i - 19:i + 1]) > statistics.pstdev(lr[i - 249:i + 1]) for i in range(n)]
+
+    def first(sig):
+        out, prev = {}, None
+        for i in sorted(sig):
+            if prev is None or i != prev + 1:
+                out[i] = sig[i]
+            prev = i
+        return out
+    return {
+        "all_agree_long": first({i: 1 for i in range(n) if sum(nxt(k, i) for k in trio) == 3}),
+        "spring_with_trend": {i: 1 for i, d in hy["season"].signals.items() if d > 0 and nxt("tsmom", i) > 0},
+        "autumn_break_short": first({i: -1 for i in range(n) if nxt("donchian55", i) < 0 and nxt("season", i) < 0 and wild[i]}),
+    }
+
+
+def high_prob_record(fut: research.Market, brent: research.Market) -> dict:
+    out = {}
+    for mk, m in (("futures", fut), ("brent", brent)):
+        for sid, sig in _high_prob_signals(m).items():
+            tr = research.simulate(m, research.Hypothesis(sid, "", sid, "", "", [], 20, None, sig))
+            def st(T):
+                if not T:
+                    return None
+                r = [t["ret"] for t in T]
+                return {"n": len(r), "win_rate": sum(x > 0 for x in r) / len(r), "avg": statistics.fmean(r)}
+            o = out.setdefault(sid, {})
+            o[mk] = {"design": st([t for t in tr if t["date"] < research.SPLIT]),
+                     "confirm": st([t for t in tr if t["date"] >= research.SPLIT]),
+                     "last": [{x: t[x] for x in ("date", "dir", "exit_date", "ret")} for t in tr[-5:]]}
+    return out
+
+
+def high_prob_live(setups: list[dict], m: research.Market, record: dict) -> list[dict]:
+    o = {s["id"]: (s.get("open") or {}) for s in setups}
+    d = lambda k: o.get(k, {}).get("dir", 0)
+    px = m.p.px
+    lr = [math.log(px[i] / px[i - 1]) for i in range(len(px) - 250, len(px))]
+    wild = statistics.pstdev(lr[-20:]) > statistics.pstdev(lr)
+    hy = {h.id: h for h in research.build(m)}
+    trend_up = (hy["tsmom"].signals.get(len(px) - 1) or 0) > 0
+    active = {"all_agree_long": d("donchian55") > 0 and d("season") > 0 and d("carry_trend") > 0,
+              "spring_with_trend": d("season") > 0 and trend_up,
+              "autumn_break_short": d("donchian55") < 0 and d("season") < 0 and wild}
+    return [{**x, "active": active[x["id"]], "dir": -1 if x["id"] == "autumn_break_short" else 1,
+             "record": record.get(x["id"], {})} for x in HIGH_PROB]
+
+
+# ---------------------------------------------------------------- meters
+METER_H = 20   # the direction meter speaks about 4 weeks (20 trading days) ahead
+
+
+def vote_table(m: research.Market, ids: list[str], horizon: int = METER_H) -> dict:
+    """For each number of setups leaning up (+) or down (-), how often oil was higher `horizon` days later,
+    on the futures index since 1988, split into the design and confirmation years."""
+    hyps = {h.id: h for h in research.build(m)}
+    pos = [_daily_positions(m, hyps[i]) for i in ids if i in hyps]
+    px, out = m.p.px, {}
+    for i in range(m.p.at_or_after(research.START) or 0, len(px) - horizon):
+        v = int(sum(p[i + 1] for p in pos))
+        per = "design" if m.p.dates[i] < research.SPLIT else "confirm"
+        c = out.setdefault(str(v), {"design": [0, 0], "confirm": [0, 0]})
+        c[per][0] += px[i + horizon] > px[i]
+        c[per][1] += 1
+    return {v: {"p_up": (c["design"][0] + c["confirm"][0]) / max(1, c["design"][1] + c["confirm"][1]),
+                "days": c["design"][1] + c["confirm"][1],
+                "p_up_design": c["design"][0] / max(1, c["design"][1]),
+                "p_up_confirm": c["confirm"][0] / max(1, c["confirm"][1])} for v, c in out.items()}
+
+
+def direction_meter(setups: list[dict], table: dict) -> dict:
+    leans = [{"name": s["name"], "dir": (s.get("open") or {}).get("dir", 0)} for s in setups]
+    v = sum(x["dir"] for x in leans)
+    row = table.get(str(v)) or table.get("0")
+    p_up = row["p_up"]
+    return {"vote": v, "of": len(leans), "p_up": round(p_up, 3), "days": row["days"],
+            "p_up_design": round(row["p_up_design"], 3), "p_up_confirm": round(row["p_up_confirm"], 3),
+            "horizon_weeks": METER_H // 5, "leans": leans,
+            "strong": abs(v) == len(leans),
+            "note": ("All setups agree: the strongest reading the team has found." if abs(v) == len(leans) else
+                     "Setups disagree or are flat: close to a coin flip." if abs(v) <= 1 else
+                     "Most setups agree: a modest edge.")}
+
+
+def momentum_meter(m: research.Market) -> dict:
+    """Live trend strength (Carver's EWMAC blend, -20 to +20) and whether it is building or fading over the
+    last week. Descriptive, not a forecast: the team's momentum forecasts failed their tests."""
+    from . import systems
+    f = systems.ewmac(m.p.px)
+    now, week = f[-1] or 0.0, f[-6] or 0.0
+    change = now - week
+    word = ("strong up" if now >= 10 else "up" if now >= 3 else "strong down" if now <= -10 else "down" if now <= -3 else "no clear trend")
+    pace = ("building" if change * (1 if now >= 0 else -1) > 2 else "fading" if change * (1 if now >= 0 else -1) < -2 else "steady")
+    return {"strength": round(now, 1), "week_ago": round(week, 1), "label": word, "pace": pace,
+            "curve": [round(x, 1) if x is not None else None for x in f[-60:]], "dates": m.p.dates[-60:]}
+
+
 # ---------------------------------------------------------------- entry points
 _research: dict | None = None
 _research_at = 0.0
@@ -270,6 +394,8 @@ def refresh(force: bool = False) -> dict:
         _research["portfolio"] = {"futures": portfolio(_research["_fut"], SETUPS, sized=True),
                                   "brent": portfolio(_research["_brent"], SETUPS, sized=True),
                                   "futures_plain": portfolio(_research["_fut"], SETUPS)}
+        _research["vote_table"] = vote_table(_research["_fut"], SETUPS)
+        _research["high_prob"] = high_prob_record(_research["_fut"], _research["_brent"])
     r = _research
     depts: dict[str, dict] = {}
     for h in r["hypotheses"]:
@@ -278,6 +404,9 @@ def refresh(force: bool = False) -> dict:
         (d["kept"] if h["id"] in SETUPS else d["rejected"]).append(h["name"])
     lm = _live_market(r["_brent"])
     size_now = round(vol_scale(lm)[-1], 2)
-    return {"setups": live(r), "portfolio": r["portfolio"], "size_now": size_now, "hypotheses": r["hypotheses"], "departments": list(depts.values()),
+    setups = live(r)
+    return {"setups": setups, "high_prob": high_prob_live(setups, lm, r["high_prob"]), "meters": {"direction": direction_meter(setups, r["vote_table"]), "momentum": momentum_meter(lm),
+                                         "vote_table": r["vote_table"]},
+            "portfolio": r["portfolio"], "size_now": size_now, "hypotheses": r["hypotheses"], "departments": list(depts.values()),
             "tested": r["tested"], "as_of": r["as_of"], "futures_until": r["futures_until"], "split": r["split"], "cost": r["cost"],
             "risk_per_trade": RISK_PER_TRADE, "knowledge_gaps": KNOWLEDGE_GAPS, "book_systems": BOOK_SYSTEMS, "checked": time.time()}

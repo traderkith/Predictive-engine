@@ -26,4 +26,4 @@ async def refresh_playbook() -> None:
     """Re-check the playbook setups against the latest prices (heavy research re-runs once a day)."""
     from . import playbook
     store.put("playbook", await asyncio.to_thread(playbook.refresh), source="Research desk: 27 tested hypotheses",
-              latency="checked every 30 minutes")
+              latency="checked every 5 minutes")

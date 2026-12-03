@@ -355,8 +355,9 @@
         <h1>${esc(L.word)}</h1>
         <p class="lead">${L.up} of ${L.total} signals point to higher oil prices, ${L.down} to lower. Agreement is ${esc(L.strength)}.</p>
         <p>${esc(L.idea)}</p>
+        ${metersHtml(n.meters, n.high_prob)}
         ${pbBox}
-        ${oddsBox}
+        ${n.meters ? "" : oddsBox}
         ${n.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}
       </section>
       <div class="grid g2 top-cards">
@@ -556,6 +557,39 @@
   };
 
 
+  /* ---------------- meters ---------------- */
+  const gauge = (frac, label, tone) => {
+    const a = Math.PI * (1 - Math.max(0, Math.min(1, frac)));
+    const x = 60 + 46 * Math.cos(a), y = 60 - 46 * Math.sin(a);
+    return `<svg viewBox="0 0 120 70" class="gauge" role="img" aria-label="${esc(label)}">
+      <defs><linearGradient id="g-${tone}" x1="0" x2="1"><stop offset="0" stop-color="var(--red)"/><stop offset="0.5" stop-color="var(--muted)"/><stop offset="1" stop-color="var(--green)"/></linearGradient></defs>
+      <path d="M14 60 A46 46 0 0 1 106 60" fill="none" stroke="url(#g-${tone})" stroke-width="9" stroke-linecap="round" opacity="0.85"/>
+      <line x1="60" y1="60" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--text)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="60" cy="60" r="4" fill="var(--text)"/></svg>`;
+  };
+  const spark = (vals) => {
+    const v = vals.filter((x) => x != null); if (v.length < 2) return "";
+    const pts = v.map((x, i) => `${(i / (v.length - 1) * 200).toFixed(1)},${(30 - Math.max(-20, Math.min(20, x)) * 1.4).toFixed(1)}`).join(" ");
+    return `<svg viewBox="0 0 200 60" class="spark" preserveAspectRatio="none"><line x1="0" x2="200" y1="30" y2="30" stroke="var(--line)"/><polyline points="${pts}" fill="none" stroke="var(--accent, #0a84ff)" stroke-width="2"/></svg>`;
+  };
+  const metersHtml = (M, HP) => {
+    if (!M || !M.direction) return "";
+    const D = M.direction, T = M.momentum, pu = Math.round(D.p_up * 100);
+    const word = pu >= 50 ? `${pu}% chance Brent is higher` : `${100 - pu}% chance Brent is lower`;
+    const active = (HP || []).filter((x) => x.active);
+    return `<div class="meters">
+      <div class="meter"><div class="eyebrow">Direction meter (4 weeks)</div>${gauge(D.p_up, word, "d")}
+        <div class="meter-val">${word}</div>
+        <p class="muted">${D.vote > 0 ? D.vote : D.vote < 0 ? -D.vote : 0} of ${D.of} tested setups lean ${D.vote >= 0 ? "up" : "down"}. ${esc(D.note)}</p>
+        <div class="leans">${D.leans.map((l) => `<span class="${l.dir > 0 ? "up" : l.dir < 0 ? "down" : "muted"}">${l.dir > 0 ? "▲" : l.dir < 0 ? "▼" : "●"} ${esc(l.name)}</span>`).join("")}</div>
+        <p class="faint">How often this mix of setups was right since 1988, out of ${D.days} days.</p></div>
+      <div class="meter"><div class="eyebrow">Momentum meter</div>${gauge((T.strength + 20) / 40, T.label, "m")}
+        <div class="meter-val">${esc(T.label)}, ${esc(T.pace)}</div>
+        ${spark(T.curve)}
+        <p class="muted">Trend strength now (−20 to +20) and the last 3 months. Strength ${T.strength >= 0 ? "+" : ""}${num(T.strength, 1)}, a week ago ${T.week_ago >= 0 ? "+" : ""}${num(T.week_ago, 1)}.</p>
+        <p class="faint">This shows how strong the trend is, not a forecast: momentum forecasts failed the team's tests.</p></div>
+    </div>${active.length ? `<div class="hp-alert">High-probability setup active: ${active.map((x) => `<b>${esc(x.name)}</b>`).join(", ")}</div>` : ""}`;
+  };
   /* ---------------- playbook ---------------- */
   const sideWord = (d) => (d > 0 ? "BUY" : "SELL");
   const setupStatus = (s) => s.open
@@ -591,7 +625,15 @@
         <p class="lead">The team tested ${d.tested} ideas from 8 desks on oil prices since 1988, after trading costs. These 3 kept working, and together they beat chance in the early years and stayed profitable in the recent years.</p>
         <p>Traded together on a rolled futures index, they made about ${Math.round(F.design.per_year * 100)}% a year in 1988–2012 and about ${Math.round(F.confirm.per_year * 100)}% a year in 2013–2024. On Brent up to today: about ${Math.round(B.confirm.per_year * 100)}% a year since 2013. The worst drop from a peak was ${Math.round(F.all.max_drawdown * 100)}%, and ${F.up_years} of ${F.n_years} years were positive. It is a steady edge, not a money machine: size small.</p>
       </section>
-      <div class="card"><h3>Right now</h3>${d.setups.map((s) => `<div class="setup">
+      ${metersHtml(d.meters, d.high_prob)}
+      <div class="card" style="margin-top:14px"><h3>High-probability setups</h3>
+        <p class="muted">The rarest and strongest moments: combinations that won about 60% or more of their trades in 1988–2012 AND since 2013, on the futures index and on Brent. They fire one to three times a year.</p>
+        ${(d.high_prob || []).map((x) => { const F = x.record.futures || {}, B = x.record.brent || {}; const g = (s) => s ? `${s.n} trades, won ${pct(s.win_rate)}, average ${spct(s.avg)}` : "too few trades";
+          return `<div class="setup"><h4>${esc(x.name)} ${x.active ? `<span class="status ${x.dir > 0 ? "long" : "short"}">${x.dir > 0 ? "BUY" : "SELL"} now</span>` : '<span class="status wait">Not active</span>'}</h4>
+          <p><b>Rule:</b> ${esc(x.rule)}</p>
+          <div class="facts"><span>Futures 1988–2012: ${g(F.design)}</span><span>Futures 2013–2024: ${g(F.confirm)}</span><span>Brent 1988–2012: ${g(B.design)}</span><span>Brent since 2013: ${g(B.confirm)}</span></div></div>`; }).join("")}
+        <p class="faint">Picked from 8 combinations written before testing. Few trades each, so treat the win rates as rough.</p></div>
+      <div class="card" style="margin-top:14px"><h3>Right now</h3>${d.setups.map((s) => `<div class="setup">
           <h4>${esc(s.name)} ${setupStatus(s)} <span class="faint" style="font-size:12px">${esc(s.dept)} desk</span></h4>
           ${openBox(s)}
           <p><b>Rule:</b> ${esc(s.rule)}</p>
