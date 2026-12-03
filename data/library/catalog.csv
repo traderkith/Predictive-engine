@@ -1,0 +1,68 @@
+code,kind,title,author,pillars,items_total,items_in_portal,status,file_location
+AOB,book,Anatomy of the Bear,Russell Napier,bear markets; history,178,5,extracted,project files (PDF)
+AOF,book,The Alchemy of Finance,George Soros,reflexivity; macro trading,194,9,extracted,project files (PDF)
+BDC,book,Big Debt Crises,Ray Dalio,debt cycles; crises,563,18,extracted,project files (PDF)
+BSW,book,The Black Swan,Nassim Nicholas Taleb,tail risk; uncertainty,263,21,extracted,project files (PDF)
+BTS,book,Beating the Street,Peter Lynch,stock picking,286,6,extracted,project files (PDF)
+CD,book,Commodity Derivatives,Neil Schofield,commodity derivatives; curve,336,63,extracted,project files (PDF)
+CMP,book,21st Century Monetary Policy,Ben Bernanke,monetary policy; Fed,269,7,extracted,project files (PDF)
+CP,book,Crude Power,Oystein Noreng,oil politics; OPEC; Gulf,344,299,extracted,project files (PDF)
+CV,book,Crude Volatility,Robert McNally,oil volatility; OPEC; history,201,139,extracted,project files (PDF)
+CWO,book,Principles for Dealing with the Changing World Order,Ray Dalio,geopolitics; world order; empires,423,21,extracted,project files (PDF)
+EBTA,book,Evidence-Based Technical Analysis,David Aronson,testing method; technical,215,23,extracted,project files (PDF)
+EEOM,book,"Energy, the Environment and the Oil Market",Shankar Sharma (ed.),oil market; energy policy,108,42,extracted,project files (PDF)
+EI,book,Efficiently Inefficient,Lasse Heje Pedersen,hedge fund strategies,255,83,extracted,project files (PDF)
+ER,book,Expected Returns,Antti Ilmanen,expected returns; carry; momentum,284,100,extracted,project files (PDF)
+EWB,book,The Essays of Warren Buffett,Warren Buffett,value; capital allocation,217,1,extracted,project files (PDF)
+FTT,book,Following the Trend (2nd ed.),Andreas F. Clenow,trend following,187,51,extracted,project files (PDF)
+FWE,book,Fuelling the World Economy,Castillo Hidalgo and Honorato (eds.),oil supply; energy transition,79,23,extracted,project files (PDF)
+HC,book,Hot Commodities,Jim Rogers,commodities,149,43,extracted,project files (PDF)
+HCGB,book,How Countries Go Broke,Ray Dalio,debt; currencies; sovereign risk,347,11,extracted,project files (PDF)
+IIM,book,The Intelligent Investor's Mistakes,Balaji Kasal,value; mistakes,80,3,extracted,project files (PDF)
+LEM,book,The Lords of Easy Money,Christopher Leonard,central banks; Fed,136,4,extracted,project files (PDF)
+LL,book,Laid Low,Paul Blustein,geopolitics; war; history,223,0,extracted,project files (PDF)
+LOF,book,Lords of Finance,Liaquat Ahamed,central banks; history,279,0,extracted,project files (PDF)
+MFAM,book,A Man for All Markets,Edward O. Thorp,quant; risk; sizing,291,5,extracted,project files (PDF)
+MIT,book,The Most Important Thing Illuminated,Howard Marks,risk; cycles,127,3,extracted,project files (PDF)
+MMC,book,Mastering the Market Cycle,Howard Marks,market cycles; risk,161,6,extracted,project files (PDF)
+MOS,book,Margin of Safety,Seth A. Klarman,value; risk,158,1,extracted,project files (PDF)
+MPC,book,"Manias, Panics and Crashes",Kindleberger and Aliber,manias; crises,312,6,extracted,project files (PDF)
+MWSM,book,The Man Who Solved the Market,Gregory Zuckerman,quant; systematic,161,1,extracted,project files (PDF)
+NE,book,Narrative Economics,Robert J. Shiller,narratives; sentiment,180,3,extracted,project files (PDF)
+NTWB,book,The New Tao of Warren Buffett,Mary Buffett and David Clark,value,111,2,extracted,project files (PDF)
+O101,book,Oil 101 (Bookey summary),Morgan Downey,oil basics,105,21,extracted,project files (PDF)
+OTM,book,Oil Trading Manual,David Long (ed.),oil trading; physical; futures curve,397,147,extracted,project files (PDF)
+OUWS,book,One Up on Wall Street,Peter Lynch,stock picking,214,6,extracted,project files (PDF)
+PRI,book,Principles (2011 edition),Ray Dalio,decision making,22,0,extracted,project files (PDF)
+SA7,book,Security Analysis 7th Edition,"Graham & Dodd, ed. Seth Klarman",valuation,706,16,extracted,project files (PDF)
+SCH,book,Schism,Paul Blustein,China; geopolitics,149,7,extracted,project files (PDF)
+SSRN,paper,Oil-market shocks and stock returns in oil-exporting countries,"Basher, Haug and Sadorsky (2017)",oil shocks; stock returns,50,20,extracted,project files (PDF)
+ST,book,Systematic Trading,Robert Carver,systematic trading; sizing,196,92,extracted,project files (PDF)
+SYT,book,Systematic Trading,Robert Carver,systematic trading,173,1,extracted,project files (PDF)
+TBS,book,The Big Short,Michael Lewis,crisis; positioning,169,1,extracted,project files (PDF)
+TII,book,The Intelligent Investor,Benjamin Graham,value,493,5,extracted,project files (PDF)
+TMP,book,Investing the Templeton Way,Lauren C. Templeton and Scott Phillips,value; contrarian,130,4,extracted,project files (PDF)
+TTID,book,This Time Is Different,Carmen Reinhart and Kenneth Rogoff,debt crises; history,232,14,extracted,project files (PDF)
+VB,book,Virtual Barrels,Ilia Bouchouev,oil finance; futures; speculation,225,59,extracted,project files (PDF)
+PAP-2832600,paper,SSRN 2832600: Performance of technical trading rules: Evidence from the crude oil market,"Psaradellis, Laws, Pantelous, Sermpinis (2016)",technical; testing method,2,2,extracted; relevance high,project files: library/papers/
+PAP-2871932,paper,SSRN 2871932: Informed trading in oil-futures market,Rousse and Sevi (2016),inventories; EIA; intraday,2,2,extracted; relevance high,project files: library/papers/
+PAP-2874869,paper,"SSRN 2874869: Modeling, Forecasting and Trading the Crude Oil Term Structure",Donninger (2016),futures curve; spreads,4,4,extracted; relevance high,project files: library/papers/
+PAP-6307730,paper,"SSRN 6307730: Feedback trading, risk aversion, and their relationship: crude oil markets",Hou and Hu (preprint),positioning; behaviour,1,1,extracted; relevance medium,project files: library/papers/
+PAP-1932471,paper,SSRN 1932471: Quantitative Spread Trading on Crude Oil and Refined Products Markets,Cummins and Bucca (2011),spreads; refining,2,2,extracted; relevance high,project files: library/papers/
+PAP-4601806,paper,SSRN 4601806: Pairs Trading Strategy Design and Backtest (oil futures),Granger (2023),spreads; refining,1,1,extracted; relevance medium,project files: library/papers/
+PAP-5098853,paper,SSRN 5098853: Volatility Trading with the Quadratic Normal Model in the Oil Options Market,"Bouchouev, Johnson, Sun (2025)",options; volatility,1,1,extracted; relevance low,project files: library/papers/
+PAP-4523655,paper,SSRN 4523655: Impacts of CME allowing negative oil prices on crude futures,Lu and Bu (2023),futures mechanics; storage,1,1,extracted; relevance medium,project files: library/papers/
+PAP-7772358,paper,SSRN 7772358: The Changing Vulnerability of the U.S. Economy to Oil Shocks,"Leiva-Leon, Olivei, Patvakanian, Tang, Zakrajsek (2026)",macro; inflation; Fed,1,1,extracted; relevance high,project files: library/papers/
+PAP-3426791,paper,SSRN 3426791: Effects of oil price shocks on EU ETS carbon prices and European stock returns,"Krokida, Lambertides, Savva, Tsouknidis",macro; EU; carbon,1,1,extracted; relevance high,project files: library/papers/
+PAP-7735598,paper,"SSRN 7735598: Oil, Critical Minerals, and Military Expenditure: U.S. and China","Attilio, Faria, Rodrigues, Silva (2025)",warfare; China; minerals,1,1,extracted; relevance low,project files: library/papers/
+PAP-7742238,paper,SSRN 7742238: AI Safety for Trading Agents,Miles (2026),AI team design; risk,1,1,extracted; relevance high (team design),project files: library/papers/
+PAP-7733638,paper,SSRN 7733638: LLM-Powered Agentic Trading: A Survey,"Nguyen, Feng, Nguyen, Nguyen, Liu (2026)",AI team design; testing method,1,1,extracted; relevance high (team design),project files: library/papers/
+PAP-7735818,paper,SSRN 7735818: The Informational Edge: Asymmetric Information in Financial Markets,Unwala (2026),information edge,1,1,extracted; relevance medium (team design),project files: library/papers/
+PAP-7728861,paper,SSRN 7728861: Behavioral Economics in the Stock Market: regimes and strategies,Kim (2026),regimes,1,1,extracted; relevance low,project files: library/papers/
+PAP-7735339,paper,SSRN 7735339: Trading Volume and Calibration in Prediction Markets,Sharma (2026),prediction markets; probabilities,1,1,extracted; relevance medium (live input idea),project files: library/papers/
+PAP-2874907,paper,SSRN 2874907,,,0,0,duplicate of 2871932 (earlier version),project files: library/papers/
+PAP-5564763,paper,SSRN 5564763,,,0,0,duplicate of 6307730 (version with figures),project files: library/papers/
+PAP-4746436,paper,SSRN 4746436,,,0,0,"read, not added: qualitative, no oil-trading content",project files: library/papers/
+PAP-5209125,paper,SSRN 5209125,,,0,0,"read, not added: generic overview, no evidence",project files: library/papers/
+PAP-7757524,paper,SSRN 7757524,,,0,0,"read, not added: crypto and fuzzy-logic ranking, not energy",project files: library/papers/
+PAP-7366958,paper,SSRN 7366958,,,0,0,"read, not added: classroom simulation",project files: library/papers/

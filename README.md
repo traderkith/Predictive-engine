@@ -5,7 +5,7 @@ A private, real-time dashboard for trading oil around geopolitics. It runs on yo
 What you get:
 
 - **Globe map**: tanker routes, pipelines, the main oil fields (Brent-linked and WTI-linked), export terminals, the 10 key straits with tanker traffic versus normal, conflicts and strikes near oil assets, and sanctioned countries. Everything is coloured red, orange or green by impact.
-- **Alerts feed**: red and orange news, strait anomalies and conflict events, each with the matching rule from the mega brain (the 1,043 oil and geopolitics items from the books).
+- **Alerts feed**: red and orange news, strait anomalies and conflict events, each with the matching rule from the mega brain (the oil and geopolitics items from the books and research papers in the library).
 - **Tabs**: News (red, orange, green), Sanctions (with end and renewal dates), Calendar (FOMC, ECB, EIA, COT, OPEC+), OPEC+ production, COT positioning, US inventories, the supply-shock calculator seeded from historical shocks, a mega brain search, and a data-source health page.
 
 ## Start it (first time, about 5 minutes)
