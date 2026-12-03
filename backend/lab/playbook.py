@@ -28,6 +28,8 @@ from . import engine, research
 
 SETUPS = ["donchian55", "season", "carry_trend"]
 RISK_PER_TRADE = 0.01   # suggested: risk 1% of your account on each trade
+ACCOUNT_EUR = 3000      # the person's trading account (3 Dec 2026)
+EURUSD = 1.08           # approximate; only used to turn euros of risk into barrels
 
 KNOWLEDGE_GAPS = [
     {"what": "Futures prices for 2024 to today, 1st to 4th month (a CSV export from your broker or TradingView)",
@@ -75,6 +77,10 @@ BOOK_SYSTEMS = [
                                        "average crosses, volatility breakouts, weekly momentum, pullbacks and shock fades: none passed the "
                                        "lucky-hit check. Oil does fall over weekends on average, but by less than trading costs. "
                                        "The 250-day breakout is on watch (positive in both periods, not yet significant)."},
+    {"name": "Current-market search: 270 rule, side and market combinations (2023-2026)", "book": "Round 9, your TradingView data",
+     "verdict": "Passed", "result": "Only 2 held up when picked on 2023 to mid-2025 and checked on mid-2025 to today: follow the hedge fund flow, "
+                                     "and 20-day breakout buys on Brent. Shown on the Playbook as current-market setups. Refinery runs, "
+                                     "refiner margins, the dollar and weekly momentum looked good at first but failed the check."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
@@ -334,6 +340,36 @@ def high_prob_live(setups: list[dict], m: research.Market, record: dict) -> list
              "record": record.get(x["id"], {})} for x in HIGH_PROB]
 
 
+# ---------------------------------------------------------------- current-market setups (round 9)
+# Searched 270 rule/side/market combinations on Brent and WTI futures (your TradingView data): picked on
+# Jan 2023 - Jun 2025, then checked on Jul 2025 - Dec 2026, which the pick never saw. Kept only those that
+# were positive in both windows AND since 2013. They work in today's market but lack the long proof of the
+# main playbook (hedge fund data only exists since 2006), so they are labelled separately.
+CURRENT = [
+    {"id": "cot_flow", "side": 0, "name": "Follow the hedge fund flow",
+     "rule": "If hedge funds added to their net bet on rising oil over the last 4 weekly CFTC reports, buy; if they cut it, sell. Hold 4 weeks.",
+     "record": [
+         {"market": "WTI futures", "pick": "30 trades, won 57%, average +2.4%", "check": "16 trades, won 69%, average +6.4%", "since_2013": "166 trades, average +1.9%"},
+         {"market": "Brent futures", "pick": "31 trades, won 55%, average +0.5%", "check": "16 trades, won 62%, average +5.2%", "since_2013": "170 trades, average +1.6%"}]},
+    {"id": "donchian20", "side": 1, "name": "20-day breakout, buys only",
+     "rule": "Buy when Brent closes above its highest close of the last 20 days. Stop 2x the average daily move. Hold 2 weeks. Ignore the sell signals.",
+     "record": [
+         {"market": "Brent futures", "pick": "17 trades, won 47%, average +1.6%", "check": "14 trades, won 50%, average +3.2%", "since_2013": "126 trades, average +1.1%"}]},
+]
+
+
+def current_live(m: research.Market) -> list[dict]:
+    hy = {h.id: h for h in research.build(m)}
+    out = []
+    for c in CURRENT:
+        h = hy.get(c["id"])
+        if h and c["side"]:
+            h.signals = {i: d for i, d in h.signals.items() if d == c["side"]}
+        o = _open_trade(m, h) if h else None
+        out.append({**c, "open": o})
+    return out
+
+
 # ---------------------------------------------------------------- meters
 METER_H = 20   # the direction meter speaks about 4 weeks (20 trading days) ahead
 
@@ -409,9 +445,14 @@ def refresh(force: bool = False) -> dict:
         (d["kept"] if h["id"] in SETUPS else d["rejected"]).append(h["name"])
     lm = _live_market(r["_brent"])
     size_now = round(vol_scale(lm)[-1], 2)
+    risk_eur = ACCOUNT_EUR * RISK_PER_TRADE
+    dist = 2 * lm.atr[-1]
+    barrels = risk_eur * EURUSD / dist if dist else 0
+    sizing = {"account_eur": ACCOUNT_EUR, "risk_eur": risk_eur, "risk_distance": round(dist, 2),
+              "barrels": round(barrels, 1), "eur_per_dollar_move": round(barrels / EURUSD, 1)}
     setups = live(r)
-    return {"setups": setups, "high_prob": high_prob_live(setups, lm, r["high_prob"]), "meters": {"direction": direction_meter(setups, r["vote_table"]), "momentum": momentum_meter(lm),
+    return {"setups": setups, "high_prob": high_prob_live(setups, lm, r["high_prob"]), "current": current_live(lm), "meters": {"direction": direction_meter(setups, r["vote_table"]), "momentum": momentum_meter(lm),
                                          "vote_table": r["vote_table"]},
-            "portfolio": r["portfolio"], "size_now": size_now, "hypotheses": r["hypotheses"], "departments": list(depts.values()),
+            "portfolio": r["portfolio"], "size_now": size_now, "sizing": sizing, "hypotheses": r["hypotheses"], "departments": list(depts.values()),
             "tested": r["tested"], "as_of": r["as_of"], "futures_until": r["futures_until"], "split": r["split"], "cost": r["cost"],
             "risk_per_trade": RISK_PER_TRADE, "knowledge_gaps": KNOWLEDGE_GAPS, "book_systems": BOOK_SYSTEMS, "checked": time.time()}
