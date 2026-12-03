@@ -105,6 +105,12 @@ BOOK_SYSTEMS = [
                                        "and buying the strongest or selling the weakest energy each month. None passed the lucky-hit check. "
                                        "Closest: when the refiner margin is far from normal, crude followed it (positive in every period, "
                                        "but never clearly beyond luck). Watched, not traded."},
+    {"name": "5 ideas from your SSRN papers (round 13)", "book": "Donninger; Kilian / Krokida; Rousse and Sevi; Hou and Hu",
+     "verdict": "Rejected", "result": "Long Brent / short WTI by whichever curve is steeper: lost money in every period. Oil moves sorted "
+                                       "into demand shocks (stocks up too) and supply shocks (stocks down): no steady follow-through. "
+                                       "1 to 5-day momentum only when the fear index is high: worked after 2013 but lost before. "
+                                       "Fading the first hour after the EIA report (hourly WTI, 2023-2026): lost money, the move tends "
+                                       "to continue. Brent curve slope alone: positive but already covered by the curve and trend setup."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
