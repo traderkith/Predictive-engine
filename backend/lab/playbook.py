@@ -16,6 +16,7 @@ every 30 minutes whether a setup has a trade open or fires a new one.
 from __future__ import annotations
 
 import datetime as dt
+import bisect
 import json
 import math
 import statistics
@@ -24,7 +25,7 @@ import sys
 import time
 
 from ..core import CACHE_DIR, log, store
-from . import engine, research
+from . import engine, history, research
 
 SETUPS = ["donchian55", "season", "carry_trend"]
 RISK_PER_TRADE = 0.01   # suggested: risk 1% of your account on each trade
@@ -86,6 +87,18 @@ BOOK_SYSTEMS = [
      "verdict": "Rejected", "result": "The surprise does move price on the release day (a bigger build than normal pushes oil down), "
                                        "but the move is over by the close: trading it the day after lost money, and the small "
                                        "pullback is smaller than costs. Useful for day traders at 16:30 Dutch time, not for swing trades."},
+    {"name": "Brent minus WTI price gap: trade it back to normal when it stretches (both legs)", "book": "Round 11, your TradingView data",
+     "verdict": "Close", "result": "Lost money from 1997 to 2012 (the US banned crude exports then, so the gap could stay wide). Since "
+                                    "2016 it won 70% of trades (+1.7% each), but it was flat in 2023 to mid-2025 and only strong since. "
+                                    "Watched, not traded: two legs double the costs on a small account."},
+    {"name": "Sell after a war spike (oil up 5-8% in a week while war news jumps)", "book": "Round 11, GPR war-news index",
+     "verdict": "Rejected", "result": "Worked a little before 2013, lost money after 2013 on Brent and WTI: since then oil kept rising "
+                                       "after war spikes more often than it faded. The hand-picked war list looks better but has only 13 "
+                                       "events since 2013, chosen with hindsight."},
+    {"name": "Calm or wild market (oil fear index OVX) as a filter on every setup", "book": "Round 11, Ilmanen / Carver",
+     "verdict": "Passed", "result": "Only the season setup changes: in nervous markets it won 70-78% of trades on Brent and WTI, in calm "
+                                     "markets it lost money since 2013. Added as 'Season trade in a nervous market'. The filter did not help "
+                                     "the breakout, curve, hedge fund or 20-day setups."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
@@ -287,7 +300,24 @@ HIGH_PROB = [
      "rule": "Buy on the first trading day of February, March or April, but only if Brent is up over 1, 3 and 12 months combined. Hold 4 weeks."},
     {"id": "autumn_break_short", "name": "Autumn breakdown in a wild market: sell",
      "rule": "Sell when the 55-day breakout is short AND the autumn season is short AND oil swings more than its 1-year normal. Hold 4 weeks."},
+    {"id": "season_nervous", "name": "Season trade in a nervous market",
+     "rule": "Take the season trade (buy in February to April, sell in September to November) only when the oil fear index (OVX) "
+             "is above its 1-year middle value. In calm markets, skip it. Hold 4 weeks. The fear index only exists since 2007, "
+             "so its early record is short."},
 ]
+
+
+def _ovx_high(m: research.Market) -> list[bool | None]:
+    """Was the oil fear index (OVX, known the day before) above its own 1-year median? None before 2007."""
+    rows = history.load("ovx")
+    if len(rows) < 260:
+        return [None] * len(m.p.px)
+    od, ov = [r[0] for r in rows], [r[1] for r in rows]
+    out = []
+    for d in m.p.dates:
+        j = bisect.bisect_left(od, d) - 1
+        out.append(ov[j] > statistics.median(ov[j - 249:j + 1]) if j >= 250 else None)
+    return out
 
 
 def _high_prob_signals(m: research.Market) -> dict[str, dict[int, int]]:
@@ -298,6 +328,7 @@ def _high_prob_signals(m: research.Market) -> dict[str, dict[int, int]]:
     nxt = lambda k, i: pos[k][min(i + 1, n - 1)]
     lr = [0.0] + [math.log(px[i] / px[i - 1]) for i in range(1, n)]
     wild = [i >= 250 and statistics.pstdev(lr[i - 19:i + 1]) > statistics.pstdev(lr[i - 249:i + 1]) for i in range(n)]
+    ovx_hi = _ovx_high(m)
 
     def first(sig):
         out, prev = {}, None
@@ -310,6 +341,7 @@ def _high_prob_signals(m: research.Market) -> dict[str, dict[int, int]]:
         "all_agree_long": first({i: 1 for i in range(n) if sum(nxt(k, i) for k in trio) == 3}),
         "spring_with_trend": {i: 1 for i, d in hy["season"].signals.items() if d > 0 and nxt("tsmom", i) > 0},
         "autumn_break_short": first({i: -1 for i in range(n) if nxt("donchian55", i) < 0 and nxt("season", i) < 0 and wild[i]}),
+        "season_nervous": {i: d for i, d in hy["season"].signals.items() if ovx_hi[i]},
     }
 
 
@@ -340,8 +372,10 @@ def high_prob_live(setups: list[dict], m: research.Market, record: dict) -> list
     trend_up = (hy["tsmom"].signals.get(len(px) - 1) or 0) > 0
     active = {"all_agree_long": d("donchian55") > 0 and d("season") > 0 and d("carry_trend") > 0,
               "spring_with_trend": d("season") > 0 and trend_up,
-              "autumn_break_short": d("donchian55") < 0 and d("season") < 0 and wild}
-    return [{**x, "active": active[x["id"]], "dir": -1 if x["id"] == "autumn_break_short" else 1,
+              "autumn_break_short": d("donchian55") < 0 and d("season") < 0 and wild,
+              "season_nervous": d("season") != 0 and bool(_ovx_high(m)[-1])}
+    dirs = {"autumn_break_short": -1, "season_nervous": d("season") or 1}
+    return [{**x, "active": active[x["id"]], "dir": dirs.get(x["id"], 1),
              "record": record.get(x["id"], {})} for x in HIGH_PROB]
 
 
