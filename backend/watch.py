@@ -38,7 +38,7 @@ from .sources import news_history, prices  # noqa: E402
 
 STATE = Path(env("DESK_STATE") or (CACHE_DIR / "desk"))
 DAILY_AFTER_UTC = 21          # the daily review runs on the first check after 21:00 UTC (after the US close)
-LOG_FIELDS = ["made", "part", "horizon", "h", "forecaster", "p", "base", "price", "result", "up", "scored"]
+LOG_FIELDS = ["made", "part", "horizon", "h", "forecaster", "p", "base", "price", "result", "up", "scored", "ovx", "crowding"]
 
 
 # ---------------------------------------------------------------- small state helpers
@@ -95,7 +95,8 @@ def tested_trades(pb: dict) -> dict[str, dict]:
         if o:
             key = f"playbook:{s['id']}:{o.get('entry_date') or 'daily'}:{o['dir']}"
             out[key] = {"group": "Playbook", "name": s["name"], "dir": o["dir"], "now": o.get("now"),
-                        "stop": o.get("stop"), "exit_by": o.get("exit_by"), "rule": s.get("rule", "")}
+                        "stop": o.get("stop"), "exit_by": o.get("exit_by"), "rule": s.get("rule", ""),
+                        "record": _record(s)}
     for s in pb.get("high_prob", []):
         if s.get("active"):
             key = f"highprob:{s['id']}:{dt.date.today():%Y-%m}:{s['dir']}"
@@ -109,20 +110,53 @@ def tested_trades(pb: dict) -> dict[str, dict]:
             key = f"current:{s['id']}:{o.get('entry_date')}:{o['dir']}"
             out[key] = {"group": "Current-market setup (works since 2023, shorter proof)", "name": s["name"],
                         "dir": o["dir"], "now": o.get("now"), "stop": o.get("stop"), "exit_by": o.get("exit_by"),
-                        "rule": s.get("rule", "")}
+                        "rule": s.get("rule", ""),
+                        "record": "; ".join(f"{r['market']} recent check: {r['check']}" for r in s.get("record") or [])}
+    return out
+
+
+def _record(s: dict) -> str:
+    """The setup's historical base rate, stated before anything else (Ouyang and Sui)."""
+    parts = []
+    for label, k in (("1988-2012", "design"), ("since 2013", "confirm")):
+        r = s.get(k) or {}
+        if r.get("n"):
+            parts.append(f"{label}: {r['n']} trades, won {r['win_rate']:.0%}, average {r['avg']:+.1%}")
+    return "Track record " + "; ".join(parts) if parts else ""
+
+
+def regime() -> dict:
+    """Market regime tags stored with every alert and forecast (Kim): oil fear index (OVX) third of its last
+    year, and hedge fund crowding (managed-money net position against its last 5 years, Khandani and Lo)."""
+    out: dict = {}
+    try:
+        ovx = [r[1] for r in history.load("ovx")][-252:]
+        if ovx:
+            rank = sum(v <= ovx[-1] for v in ovx) / len(ovx)
+            out["ovx"] = "high" if rank > 2 / 3 else "low" if rank < 1 / 3 else "middle"
+        cot = [(r[2] - r[3]) / r[1] for r in history.load("cot") if r[1]][-260:]
+        if len(cot) > 50:
+            rank = sum(v <= cot[-1] for v in cot) / len(cot)
+            out["crowding"] = "very long (crowded)" if rank >= 0.9 else "very short (crowded)" if rank <= 0.1 else "normal"
+    except Exception as exc:  # noqa: BLE001
+        log.warning("regime tags: %s", exc)
     return out
 
 
 def open_text(t: dict, size: dict | None) -> str:
-    lines = [f"OPEN {_side(t['dir'])} BRENT: {t['name']}", t["group"]]
+    lines = [f"OPEN {_side(t['dir'])} BRENT ({'bullish' if t['dir'] > 0 else 'bearish'} for Brent): {t['name']}", t["group"]]
+    if t.get("record"):
+        lines.append(t["record"])
     if t.get("now"):
         lines.append(f"Price about ${t['now']}" + (f", stop ${t['stop']}" if t.get("stop") else ""))
     if t.get("exit_by"):
         lines.append(f"Plan to close by {t['exit_by']}")
     if size and size.get("barrels"):
         lines.append(f"Size for 1% risk (EUR {size['risk_eur']:.0f}): about {size['barrels']} barrels")
-    if t.get("record"):
-        lines.append(t["record"])
+    rg = regime()
+    if rg:
+        lines.append("Market now: oil fear index " + rg.get("ovx", "n/a") + ", hedge funds " + rg.get("crowding", "n/a")
+                     + " (context only)")
     lines.append(t.get("rule", ""))
     return "\n".join(x for x in lines if x)
 
@@ -191,6 +225,7 @@ def hourly_live(state: dict) -> tuple[list[str], list[float]]:
 def forecast_log(lm: research.Market, sb: dict | None, state: dict) -> None:
     """Write today's calls (once a day; intraday once an hour) and score every call whose time is up."""
     rows = _log_rows()
+    rg = regime()
     today = lm.p.dates[-1]
     hour = dt.datetime.utcnow().strftime("%Y-%m-%dT%H")
     made_daily = {(r["made"], r["horizon"], r["forecaster"]) for r in rows if r["part"] == "daily"}
@@ -200,7 +235,8 @@ def forecast_log(lm: research.Market, sb: dict | None, state: dict) -> None:
                 if f.get("now") is None or (today, hname, f["name"]) in made_daily:
                     continue
                 rows.append({"made": today, "part": "daily", "horizon": hname, "h": hz["h"], "forecaster": f["name"],
-                             "p": f["now"], "base": f.get("base"), "price": round(lm.p.px[-1], 2)})
+                             "p": f["now"], "base": f.get("base"), "price": round(lm.p.px[-1], 2),
+                             "ovx": rg.get("ovx", ""), "crowding": rg.get("crowding", "")})
     times, px = hourly_live(state)
     if sb and sb.get("intraday") and times and state.get("intra_logged") != hour:
         try:
@@ -213,7 +249,8 @@ def forecast_log(lm: research.Market, sb: dict | None, state: dict) -> None:
                     p = scoreboard.walk_forward(s, up, h, base)[-1]
                     if p == p:
                         rows.append({"made": times[-1], "part": "intraday", "horizon": hname, "h": h, "forecaster": name,
-                                     "p": round(float(p), 3), "base": round(float(base[-1]), 3), "price": round(px[-1], 2)})
+                                     "p": round(float(p), 3), "base": round(float(base[-1]), 3), "price": round(px[-1], 2),
+                                     "ovx": rg.get("ovx", ""), "crowding": rg.get("crowding", "")})
             state["intra_logged"] = hour
         except Exception as exc:  # noqa: BLE001
             log.warning("intraday forecasts: %s", exc)
