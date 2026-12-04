@@ -115,6 +115,12 @@ BOOK_SYSTEMS = [
      "verdict": "Close", "result": "Betting the gap closes lost its edge after 2013. Trading Brent in the direction of the gap looked strong at "
                                     "first, but much of that came from contract roll days; cleaned up it is positive in every period but not "
                                     "clearly beyond luck, and it failed with US heating oil. Watched; retest when the 2nd-month gasoil arrives."},
+    {"name": "6 ideas from the 14 new books (round 15)", "book": "Murphy; Meadows; Sornette; intermarket books",
+     "verdict": "Rejected", "result": "Breakouts with rising or falling open interest, and trends with falling open interest: no steady "
+                                       "difference. The dollar's trend 0 to 12 months earlier did not predict oil. The oil versus bond-yield "
+                                       "ratio did not improve buy trades in the direction the books expect. Bubble-shaped run-ups did not "
+                                       "fall more than normal. The rig count 12 months earlier (more rigs, then lower oil) was positive in "
+                                       "every period but too weak to trade: watched. Selling when a war starts was already tested in round 11."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
