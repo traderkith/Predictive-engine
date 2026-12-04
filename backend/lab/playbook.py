@@ -121,6 +121,10 @@ BOOK_SYSTEMS = [
                                        "ratio did not improve buy trades in the direction the books expect. Bubble-shaped run-ups did not "
                                        "fall more than normal. The rig count 12 months earlier (more rigs, then lower oil) was positive in "
                                        "every period but too weak to trade: watched. Selling when a war starts was already tested in round 11."},
+    {"name": "42 day-trade rules on hourly WTI (round 16, intraday desk)", "book": "Crabel; Connors and Raschke; Gao et al.; session and EIA effects",
+     "verdict": "Passed", "result": "One passed: after the quietest day of the last 7, trade the break of the first New York hour, out by 15:00. "
+                                     "126 trades 2023-2026, +0.21R each after costs, every year positive, and +0.19R in a separate 2021-2022 "
+                                     "file. Shown on the Playbook as the day trade. The other 41 are listed under 'Day-trade ideas tested'."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
@@ -514,7 +518,13 @@ def refresh(force: bool = False) -> dict:
     sizing = {"account_eur": ACCOUNT_EUR, "risk_eur": risk_eur, "risk_distance": round(dist, 2),
               "barrels": round(barrels, 1), "eur_per_dollar_move": round(barrels / EURUSD, 1)}
     setups = live(r)
-    return {"setups": setups, "high_prob": high_prob_live(setups, lm, r["high_prob"]), "current": current_live(lm), "meters": {"direction": direction_meter(setups, r["vote_table"]), "momentum": momentum_meter(lm),
+    from . import intraday
+    try:
+        day = intraday.refresh()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("intraday desk failed: %s", exc)
+        day = None
+    return {"intraday": day, "setups": setups, "high_prob": high_prob_live(setups, lm, r["high_prob"]), "current": current_live(lm), "meters": {"direction": direction_meter(setups, r["vote_table"]), "momentum": momentum_meter(lm),
                                          "vote_table": r["vote_table"]},
             "portfolio": r["portfolio"], "size_now": size_now, "sizing": sizing, "hypotheses": r["hypotheses"], "departments": list(depts.values()),
             "tested": r["tested"], "as_of": r["as_of"], "futures_until": r["futures_until"], "split": r["split"], "cost": r["cost"],

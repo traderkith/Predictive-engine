@@ -658,10 +658,34 @@
           <p><b>Rule:</b> ${esc(x.rule)}</p>
           <table class="tbl"><thead><tr><th>Market</th><th>Picked on (2023 to mid 2025)</th><th>Checked on (mid 2025 to now)</th><th>Since 2013</th></tr></thead><tbody>${x.record.map((r) => `<tr><td>${esc(r.market)}</td><td>${esc(r.pick)}</td><td>${esc(r.check)}</td><td>${esc(r.since_2013)}</td></tr>`).join("")}</tbody></table></div>`).join("")}
         <p class="faint">Everything that was tested and did not work is kept in the Test lab tab, so it is never tested twice.</p></div>
+      ${dayTradeHtml(d.intraday)}
       <div class="card" style="margin-top:14px"><h3>What the team still needs</h3>${d.knowledge_gaps.map((g) => `<p><b>${esc(g.what)}</b><br><span class="muted">${esc(g.why)}</span></p>`).join("")}</div>
       <p class="fine">Not financial advice. Tests: rules fixed before testing; design years 1988–2012, confirmation 2013 onwards; ${(d.cost * 100).toFixed(2)}% costs per trade; false-discovery check across all ideas. The futures index holds WTI futures and rolls monthly (EIA data to April 2024, then your TradingView exports, to ${esc(d.futures_until)}); Brent spot runs to ${esc(d.as_of)}. Live prices are scaled to spot, so check your broker's price for the exact level. Checked ${ago(d.checked)}.</p>`;
   };
 
+  /* ---------------- intraday desk ---------------- */
+  const localTime = (x) => x ? new Date(x.unix * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  const dayTradeHtml = (it) => {
+    if (!it) return "";
+    const S = it.setup, R = S.record, A = R.all, t = it.today || {};
+    const stateTag = { orders: '<span class="status long">Orders today</span>', in_trade: `<span class="status ${t.trade && t.trade.dir > 0 ? "long" : "short"}">${t.trade && t.trade.dir > 0 ? "BUY" : "SELL"} open</span>`, waiting: '<span class="status long">Setup day</span>' }[t.state] || '<span class="status wait">No trade</span>';
+    return `<div class="card" style="margin-top:14px"><h3>Day trade (intraday desk)</h3>
+      <div class="setup"><h4>${esc(S.name)} ${stateTag}</h4>
+        <div class="today">${esc(t.text || "")}${t.high != null ? `<br>First New York hour: high <b>$${num(t.high)}</b>, low <b>$${num(t.low)}</b> · risk $${num(t.risk)} a barrel · size about <b>${num(t.size.barrels, 1)} barrels</b> for €${t.size.risk_eur} risk (€${num(t.size.eur_per_dollar_move, 1)} per $1 move).` : ""}
+          <br><span class="muted">Orders go in at ${localTime(t.opens)} your time (10:00 New York); close by ${localTime(t.closes)} your time (15:00 New York).</span></div>
+        <p><b>Rule:</b> ${esc(S.rule)}</p>
+        <p class="muted">${esc(S.why)} Market: ${esc(S.market)}</p>
+        <div class="facts">
+          <span>${A.trades} trades ${esc(A.period)} · won <b>${A.win_rate}%</b> · average <b class="up">+${num(A.avg_r, 2)}R</b> after costs</span>
+          <span>Average win <b class="up">+${num(A.avg_win_r, 2)}R</b> · average loss <b class="down">${num(A.avg_loss_r, 2)}R</b> · worst run of losses ${A.worst_streak} · deepest dip ${num(A.max_drawdown_r, 1)}R</span>
+          <span>Every year positive: ${Object.entries(R.years).map(([y, v]) => `${y} +${v}R`).join(" · ")}</span>
+          <span class="muted">Extra check ${esc(R.extra_check.period)}: ${R.extra_check.trades} trades, +${R.extra_check.avg_r}R each · Buys +${R.sides.buy.avg_r}R, sells +${R.sides.sell.avg_r}R</span>
+          <span class="muted">${esc(R.luck_checks.join(" "))} ${esc(R.costs)}</span>
+        </div>
+        <p>${esc(S.plain)}</p>
+        <p class="faint">From: ${esc(S.book)}. 1R = what you risk on the trade (€30). Levels are WTI futures prices from Yahoo (about 15 minutes late); place the orders on IG's own US Crude chart, using its high and low of the same hour.</p>
+      </div></div>`;
+  };
   /* ---------------- test lab ---------------- */
   const pct = (v, d = 0) => (v == null ? "" : (v * 100).toFixed(d) + "%");
   const spct = (v) => (v == null ? "" : (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%");
@@ -726,6 +750,7 @@
         <details><summary>All ${d.tested} ideas and why most were rejected</summary>${d.hypotheses.map((h) => `<div class="rule"><h4>${esc(h.name)} <span class="verdict ${h.verdict === "solid" ? "works" : h.verdict === "watch" ? "promising" : "no"}">${h.verdict === "solid" ? "Solid" : h.verdict === "watch" ? "Close" : "Rejected"}</span> <span class="faint" style="font-size:12px">${esc(h.dept)}</span></h4>
           <p>${esc(h.rule)}</p>${h.full ? `<div class="facts"><span>${h.full.n} trades · won ${pct(h.full.win_rate)} · average ${spct(h.full.avg)} after costs</span>${h.reasons.length ? `<span class="muted">${esc(h.reasons.join("; "))}</span>` : ""}</div>` : '<p class="muted">Too few cases.</p>'}</div>`).join("")}</details>
       </div>
+      ${d.intraday ? `<div class="card" style="margin-top:14px"><h3>Day-trade ideas tested (intraday desk)</h3><p class="muted">Tested on your hourly WTI data, 2023 to now, after $0.04 a barrel costs. Only the narrow-day breakout passed; the rest are kept here so they are not tested twice.</p>${d.intraday.rejected.map((x) => `<div class="rule"><h4>${esc(x.name)} <span class="verdict no">Rejected</span> <span class="faint" style="font-size:12px">${esc(x.book)}</span></h4><p class="muted">${esc(x.result)}</p></div>`).join("")}</div>` : ""}
       <div class="card" style="margin-top:14px"><h3>Pro systems from your 5 new books</h3>
         <p class="muted">Each book's complete system was tested on oil the same strict way. None beat the playbook.</p>
         ${(d.book_systems || []).map((x) => `<div class="rule"><h4>${esc(x.name)} <span class="verdict ${x.verdict === "Passed" ? "works" : x.verdict === "Close" ? "promising" : "no"}">${esc(x.verdict)}</span> <span class="faint" style="font-size:12px">${esc(x.book)}</span></h4><p class="muted">${esc(x.result)}</p></div>`).join("")}</div>
