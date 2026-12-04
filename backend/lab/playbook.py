@@ -121,6 +121,11 @@ BOOK_SYSTEMS = [
                                        "ratio did not improve buy trades in the direction the books expect. Bubble-shaped run-ups did not "
                                        "fall more than normal. The rig count 12 months earlier (more rigs, then lower oil) was positive in "
                                        "every period but too weak to trade: watched. Selling when a war starts was already tested in round 11."},
+    {"name": "Oil-news volume and tone (round 16, GDELT news counts 2013-today)", "book": "Handbook of News Analytics (HNA-0009, HNA-0054)",
+     "verdict": "Rejected", "result": "Following big Brent moves on heavy oil-news days and fading big moves on quiet days: positive in "
+                                       "2013-2019 but lost money since 2020 (fading quiet moves lost in every period). Extreme news days "
+                                       "(top 5% news volume with very positive or negative tone), following the tone: too few trades and "
+                                       "not steady across periods. The daily news series keeps growing on its own, so this is retested later."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
