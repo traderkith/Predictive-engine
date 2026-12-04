@@ -6,6 +6,7 @@ What you get:
 
 - **Globe map**: tanker routes, pipelines, the main oil fields (Brent-linked and WTI-linked), export terminals, the 10 key straits with tanker traffic versus normal, conflicts and strikes near oil assets, and sanctioned countries. Everything is coloured red, orange or green by impact.
 - **Alerts feed**: red and orange news, strait anomalies and conflict events, each with the matching rule from the mega brain (the oil and geopolitics items from the books and research papers in the library).
+- **Scorecard**: every desk writes down the chance that oil will be higher in 4 hours, 1 week, 4 weeks and 3 months. The portal scores each call when it comes due (Brier score, as in Superforecasting) against oil's normal odds, replays 35 years of weekly calls so there is a track record from day one, and keeps a live log on your Mac (`journal/forecasts.json`).
 - **Tabs**: News (red, orange, green), Sanctions (with end and renewal dates), Calendar (FOMC, ECB, EIA, COT, OPEC+), OPEC+ production, COT positioning, US inventories, the supply-shock calculator seeded from historical shocks, a mega brain search, and a data-source health page.
 
 ## Start it (first time, about 5 minutes)
@@ -27,6 +28,20 @@ Open the **Data sources** tab in the portal, paste the key in the **Your free ke
 6. **IG demo account** (5 minutes, no money needed): real-time Brent and WTI prices instead of 15-minute delayed ones. Create a demo account at ig.com, then in My IG go to **Settings > API keys**, create a key for the demo account, and fill in `IG_API_KEY=`, `IG_USERNAME=` and `IG_PASSWORD=` with your demo login.
 
 7. **Telegram phone alerts** (2 minutes): new playbook trades and big red oil news on your phone. In Telegram, message **@BotFather**, send `/newbot` and pick a name; it replies with a token. Open your new bot and press **Start**. Paste the token in the **Telegram bot token** box (under "Phone alerts"), click **Save keys**, then **Send test message**. Alerts only go out while the portal runs on your Mac.
+
+## The 24/7 desk (runs without your Mac)
+
+GitHub runs the desk for free every 15 minutes, day and night (`.github/workflows/desk.yml`). Each check reads live prices, the Playbook and the current-market setups, keeps the oil news archive up to date, writes down every forecaster's odds and scores the ones whose time is up. Once a day after the US close it refreshes all history and re-scores everything on the **Scoreboard** (Test lab tab), including a search of every pair of signals.
+
+Your phone only hears from it when a tested trade opens or closes, or when a forecaster newly earns (or loses) a proven edge. While the desk runs, your Mac stops sending phone alerts, so nothing arrives twice.
+
+Phone alerts on the desk, once (2 minutes):
+
+1. Copy your Telegram bot token (from @BotFather, the same one as in the portal).
+2. On GitHub, open this repository's **Settings > Secrets and variables > Actions**, click **New repository secret**, name it `TELEGRAM_BOT_TOKEN`, paste the token and save.
+3. In Telegram, open your bot and send it any message. Within 15 minutes it replies that the desk is watching.
+
+The desk's memory lives on the `desk-data` branch. Its rules for each weekly research round are in `docs/handbook.md`.
 
 ## Change it yourself
 

@@ -32,10 +32,22 @@ def _parse_chart(js: dict) -> dict:
     }
 
 
+def _ohlc(js: dict) -> list[list]:
+    """[[unix, open, high, low, close], ...] for the intraday desk (needs highs and lows, not just closes)."""
+    res = js["chart"]["result"][0]
+    q = (res.get("indicators", {}).get("quote") or [{}])[0]
+    cols = [q.get(k) or [] for k in ("open", "high", "low", "close")]
+    return [[t, *(round(c[i], 3) if i < len(c) and c[i] is not None else None for c in cols)]
+            for i, t in enumerate(res.get("timestamp") or [])]
+
+
 async def _yahoo(sym: str, rng: str, interval: str) -> dict:
     r = await fetch(YAHOO.format(sym=sym), params={"range": rng, "interval": interval},
                     headers={"User-Agent": "Mozilla/5.0"}, retries=2)
-    return _parse_chart(r.json())
+    js = r.json()
+    out = _parse_chart(js)
+    out["ohlc"] = _ohlc(js)
+    return out
 
 
 def approx_expiry(root: str, year: int, month: int) -> dt.date:
@@ -80,6 +92,9 @@ async def refresh_prices() -> None:
             "intraday": intraday["series"][-200:],
             "daily": daily["series"],
             "feed": "Yahoo (delayed ~15 min)",
+            # for the intraday desk: 15-minute bars with highs/lows, and the last 30 daily ranges
+            "bars15": intraday["ohlc"][-200:],
+            "daily_hl": [[t, h, lo] for t, _o, h, lo, _c in daily["ohlc"][-30:]],
         }
     if out.get("brent", {}).get("price") and out.get("wti", {}).get("price"):
         out["spread"] = round(out["brent"]["price"] - out["wti"]["price"], 2)

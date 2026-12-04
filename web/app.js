@@ -658,10 +658,107 @@
           <p><b>Rule:</b> ${esc(x.rule)}</p>
           <table class="tbl"><thead><tr><th>Market</th><th>Picked on (2023 to mid 2025)</th><th>Checked on (mid 2025 to now)</th><th>Since 2013</th></tr></thead><tbody>${x.record.map((r) => `<tr><td>${esc(r.market)}</td><td>${esc(r.pick)}</td><td>${esc(r.check)}</td><td>${esc(r.since_2013)}</td></tr>`).join("")}</tbody></table></div>`).join("")}
         <p class="faint">Everything that was tested and did not work is kept in the Test lab tab, so it is never tested twice.</p></div>
+      ${dayTradeHtml(d.intraday)}
       <div class="card" style="margin-top:14px"><h3>What the team still needs</h3>${d.knowledge_gaps.map((g) => `<p><b>${esc(g.what)}</b><br><span class="muted">${esc(g.why)}</span></p>`).join("")}</div>
       <p class="fine">Not financial advice. Tests: rules fixed before testing; design years 1988–2012, confirmation 2013 onwards; ${(d.cost * 100).toFixed(2)}% costs per trade; false-discovery check across all ideas. The futures index holds WTI futures and rolls monthly (EIA data to April 2024, then your TradingView exports, to ${esc(d.futures_until)}); Brent spot runs to ${esc(d.as_of)}. Live prices are scaled to spot, so check your broker's price for the exact level. Checked ${ago(d.checked)}.</p>`;
   };
 
+  /* ---------------- scorecard: how often is the team right ---------------- */
+  const SC_VERDICT = { beats: "Beats guessing", slight: "Small edge, not proven", none: "No better than guessing", worse: "Worse than guessing" };
+  let scMarket = "brent";
+  const chanceWord = (p, base) => {
+    const d = p - base, pts = (x) => `${Math.round(x * 100)} point${Math.round(x * 100) === 1 ? "" : "s"}`;
+    return Math.abs(d) < 0.01 ? "same as normal" : d > 0 ? `<span class="up">${pts(d)} above normal</span>` : `<span class="down">${pts(-d)} below normal</span>`;
+  };
+  renderers.scorecard = async () => {
+    const r = await api("/api/forecasts");
+    const d = r.data;
+    if (!d) { $("#sc-body").innerHTML = `<div class="empty">The team is scoring 35 years of calls (about a minute after start). ${r.error ? esc(r.error) : ""}</div>`; return; }
+    const H = d.horizons, hist = d.history, live = d.live || {}, cur = (live.current || {})[scMarket] || {};
+    const card = (m, hz) => ((hist[m] || {}).horizons || {})[hz];
+    // headline: count the desks that beat guessing anywhere
+    let beats = 0, total = 0, earns = 0;
+    for (const m of Object.keys(hist)) for (const hz of Object.keys(hist[m].horizons)) for (const x of hist[m].horizons[hz].desks) {
+      total++; if (x.verdict === "beats") beats++; if (x.lean_t >= 2 && x.lean_avg > 0) earns++;
+    }
+    const names = (hz) => (hz === "intraday" ? d.intraday_desks : d.desks);
+    const todayRows = H.map((h) => {
+      const c = (cur.horizons || {})[h.id];
+      if (!c) return `<tr><td>${esc(h.name)}<div class="sub">${esc(h.group)}</div></td><td colspan="3" class="muted">${h.id === "intraday" ? "Only while the market is open." : "Waiting for prices."}</td></tr>`;
+      const lean = Object.entries(c.p).filter(([k]) => k !== "team").sort((a, b) => Math.abs(b[1] - c.base) - Math.abs(a[1] - c.base))[0];
+      return `<tr><td>${esc(h.name)}<div class="sub">${esc(h.group)}</div></td>
+        <td class="num"><span class="sc-chance">${pct(c.p.team)}</span><div class="sub">${chanceWord(c.p.team, c.base)}</div></td>
+        <td class="num">${pct(c.base)}</td>
+        <td>${lean ? `${esc(names(h.id)[lean[0]][0])}: ${pct(lean[1])}` : ""}</td></tr>`;
+    }).join("");
+    const trackCard = (h) => {
+      const c = card(scMarket, h.id) || (h.id === "intraday" ? card("wti", "intraday") : null);
+      if (!c) return "";
+      const fromWti = h.id === "intraday" && scMarket !== "wti";
+      const first = c.desks[0] || {};
+      return `<div class="card" style="margin-top:14px"><h3>${esc(h.name)} <span class="faint" style="font-size:13px;font-weight:400">${esc(h.group)} · ${int(c.calls)} calls ${first.from ? `from ${esc(first.from.slice(0, 4))} to ${esc(first.to.slice(0, 4))}` : ""}${fromWti ? " · WTI hourly history" : ""}</span></h3>
+        <p class="muted">Oil was higher ${pct(c.up_share)} of the time. That is the "normal odds" every desk has to beat.</p>
+        <table class="tbl"><thead><tr><th>Desk</th><th class="num">Right about direction</th><th>Better than normal odds?</th><th class="num">Following its lean</th></tr></thead><tbody>${
+          c.desks.map((x) => `<tr><td><b>${esc(x.name)}</b><div class="sub">${esc(x.what)}</div></td>
+            <td class="num">${x.right == null ? "–" : pct(x.right)}<div class="sub">normal odds: ${pct(x.base_right)}</div></td>
+            <td><span class="verdict ${x.verdict}">${SC_VERDICT[x.verdict]}</span><div class="sub">score ${x.skill >= 0 ? "+" : ""}${(x.skill * 100).toFixed(1)}% vs normal${x.early != null ? ` · before ${esc(x.split.slice(0, 4))}: ${x.early >= 0 ? "+" : ""}${(x.early * 100).toFixed(1)}%, after: ${x.late >= 0 ? "+" : ""}${(x.late * 100).toFixed(1)}%` : ""}</div></td>
+            <td class="num ${x.lean_avg >= 0 ? "up" : "down"}">${x.lean_avg == null ? "–" : (x.lean_avg >= 0 ? "+" : "") + (x.lean_avg * 100).toFixed(2) + "% a call"}<div class="sub">${x.lean_t >= 2 ? "real, not luck" : "could be luck"}</div></td></tr>`).join("")}</tbody></table>
+        <details><summary>When the whole team said X%, how often did oil rise?</summary>
+          <table class="tbl cases"><thead><tr><th>Team said</th><th class="num">Oil rose</th><th class="num">Calls</th></tr></thead><tbody>${
+            c.calibration.map((b) => `<tr><td>${esc(b.said)}</td><td class="num">${pct(b.rose)}</td><td class="num">${int(b.n)}</td></tr>`).join("")}</tbody></table>
+          <p class="faint">A well-calibrated team's 60% calls come true about 60% of the time.</p></details></div>`;
+    };
+    const L = live.log || {};
+    const liveCards = H.map((h) => {
+      const rows = (L.cards || {})[`${scMarket}:${h.id}`];
+      if (!rows) return "";
+      return `<h4 style="margin:14px 0 6px">${esc(h.name)}</h4><table class="tbl"><thead><tr><th>Desk</th><th class="num">Scored calls</th><th class="num">Right</th><th class="num">Beat normal odds</th></tr></thead><tbody>${
+        rows.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${int(x.n)}</td><td class="num">${x.right == null ? "–" : pct(x.right)}</td><td class="num">${int(x.beat_base)} of ${int(x.n)}</td></tr>`).join("")}</tbody></table>`;
+    }).join("");
+    $("#sc-body").innerHTML = `
+      <section class="hero">
+        <div class="eyebrow">Scorecard</div>
+        <h1>How often is the team right?</h1>
+        <p class="lead">${beats ? `${beats} of ${total} desk calls beat oil's normal odds.` : `None of the desks calls oil's direction better than oil's normal odds yet.`}
+          ${earns ? `But following the team's lean did make money in ${earns} places: its edge is in the size of the moves it catches, not in being right more often.` : ""}</p>
+        <p>Every week (every 4 hours for intraday) each desk writes down the chance that oil will be higher at the end of the period. When the period ends, the portal checks it and scores it the way Superforecasting teaches (the Brier score). The history below replays 35 years of weekly calls using only what was known at the time, and new calls are logged and scored live from now on.</p>
+      </section>
+      <div class="sc-head"><div class="seg" id="sc-mkt"><button data-v="brent" class="${scMarket === "brent" ? "on" : ""}">Brent</button><button data-v="wti" class="${scMarket === "wti" ? "on" : ""}">US oil (WTI)</button></div>
+        <span class="faint">${cur.as_of ? `Prices up to ${esc(cur.as_of)}` : ""}</span></div>
+      <div class="card"><h3>The team's calls today</h3>
+        <table class="tbl"><thead><tr><th>Period</th><th class="num">Chance oil is higher</th><th class="num">Normal odds</th><th>Desk leaning hardest</th></tr></thead><tbody>${todayRows}</tbody></table>
+        <p class="faint">Only trust a lean from a desk that scores "Beats guessing" below.</p></div>
+      ${H.map(trackCard).join("")}
+      <div class="card" style="margin-top:14px"><h3>Live record (calls logged on this Mac)</h3>
+        <p class="muted">${L.logged ? `${int(L.logged)} calls logged since ${esc(L.since)}, ${int(L.scored)} scored so far.` : "The first calls are logged within 5 minutes."} Weekly calls are made the first time the portal runs each week, intraday calls every 4 hours (on the hour) while the market is open. Results appear here as each period ends; this record only grows while the portal runs.</p>
+        ${liveCards}</div>
+      <p class="fine">Not financial advice. "Right about direction" counts the calls where the desk leaned up or down. "Better than normal odds" compares Brier scores with oil's normal odds; it needs a positive score with a t-value of 2 or more, and positive scores both before and after ${esc((d.split || "").slice(0, 4))}. "Following its lean" is the average move per call when buying while the desk is above normal odds and selling when it is below, before costs. Brent: EIA spot with the ICE Brent curve from your TradingView exports. WTI: rolled futures. Intraday: your TradingView WTI hourly prices. Checked ${ago(d.checked)}.</p>`;
+    $$("#sc-mkt button").forEach((b) => b.addEventListener("click", () => { scMarket = b.dataset.v; renderers.scorecard(); }));
+  };
+
+  /* ---------------- intraday desk ---------------- */
+  const localTime = (x) => x ? new Date(x.unix * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  const dayTradeHtml = (it) => {
+    if (!it) return "";
+    const S = it.setup, R = S.record, A = R.all, t = it.today || {};
+    const stateTag = { orders: '<span class="status long">Orders today</span>', in_trade: `<span class="status ${t.trade && t.trade.dir > 0 ? "long" : "short"}">${t.trade && t.trade.dir > 0 ? "BUY" : "SELL"} open</span>`, waiting: '<span class="status long">Setup day</span>' }[t.state] || '<span class="status wait">No trade</span>';
+    return `<div class="card" style="margin-top:14px"><h3>Day trade (intraday desk)</h3>
+      <div class="setup"><h4>${esc(S.name)} ${stateTag}</h4>
+        <div class="today">${esc(t.text || "")}${t.high != null ? `<br>First New York hour: high <b>$${num(t.high)}</b>, low <b>$${num(t.low)}</b> · risk $${num(t.risk)} a barrel · size about <b>${num(t.size.barrels, 1)} barrels</b> for €${t.size.risk_eur} risk (€${num(t.size.eur_per_dollar_move, 1)} per $1 move).` : ""}
+          <br><span class="muted">Orders go in at ${localTime(t.opens)} your time (10:00 New York); close by ${localTime(t.closes)} your time (15:00 New York).</span></div>
+        <p><b>Rule:</b> ${esc(S.rule)}</p>
+        <p class="muted">${esc(S.why)} Market: ${esc(S.market)}</p>
+        <div class="facts">
+          <span>${A.trades} trades ${esc(A.period)} · won <b>${A.win_rate}%</b> · average <b class="up">+${num(A.avg_r, 2)}R</b> after costs</span>
+          <span>Average win <b class="up">+${num(A.avg_win_r, 2)}R</b> · average loss <b class="down">${num(A.avg_loss_r, 2)}R</b> · worst run of losses ${A.worst_streak} · deepest dip ${num(A.max_drawdown_r, 1)}R</span>
+          <span>Every year positive: ${Object.entries(R.years).map(([y, v]) => `${y} +${v}R`).join(" · ")}</span>
+          <span class="muted">Extra check ${esc(R.extra_check.period)}: ${R.extra_check.trades} trades, +${R.extra_check.avg_r}R each · Buys +${R.sides.buy.avg_r}R, sells +${R.sides.sell.avg_r}R</span>
+          <span class="muted">${esc(R.luck_checks.join(" "))} ${esc(R.costs)}</span>
+        </div>
+        <p>${esc(S.plain)}</p>
+        <p class="faint">From: ${esc(S.book)}. 1R = what you risk on the trade (€30). Levels are WTI futures prices from Yahoo (about 15 minutes late); place the orders on IG's own US Crude chart, using its high and low of the same hour.</p>
+      </div></div>`;
+  };
   /* ---------------- test lab ---------------- */
   const pct = (v, d = 0) => (v == null ? "" : (v * 100).toFixed(d) + "%");
   const spct = (v) => (v == null ? "" : (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%");
@@ -726,11 +823,57 @@
         <details><summary>All ${d.tested} ideas and why most were rejected</summary>${d.hypotheses.map((h) => `<div class="rule"><h4>${esc(h.name)} <span class="verdict ${h.verdict === "solid" ? "works" : h.verdict === "watch" ? "promising" : "no"}">${h.verdict === "solid" ? "Solid" : h.verdict === "watch" ? "Close" : "Rejected"}</span> <span class="faint" style="font-size:12px">${esc(h.dept)}</span></h4>
           <p>${esc(h.rule)}</p>${h.full ? `<div class="facts"><span>${h.full.n} trades · won ${pct(h.full.win_rate)} · average ${spct(h.full.avg)} after costs</span>${h.reasons.length ? `<span class="muted">${esc(h.reasons.join("; "))}</span>` : ""}</div>` : '<p class="muted">Too few cases.</p>'}</div>`).join("")}</details>
       </div>
+      ${d.intraday ? `<div class="card" style="margin-top:14px"><h3>Day-trade ideas tested (intraday desk)</h3><p class="muted">Tested on your hourly WTI data, 2023 to now, after $0.04 a barrel costs. Only the narrow-day breakout passed; the rest are kept here so they are not tested twice.</p>${d.intraday.rejected.map((x) => `<div class="rule"><h4>${esc(x.name)} <span class="verdict no">Rejected</span> <span class="faint" style="font-size:12px">${esc(x.book)}</span></h4><p class="muted">${esc(x.result)}</p></div>`).join("")}</div>` : ""}
       <div class="card" style="margin-top:14px"><h3>Pro systems from your 5 new books</h3>
         <p class="muted">Each book's complete system was tested on oil the same strict way. None beat the playbook.</p>
         ${(d.book_systems || []).map((x) => `<div class="rule"><h4>${esc(x.name)} <span class="verdict ${x.verdict === "Passed" ? "works" : x.verdict === "Close" ? "promising" : "no"}">${esc(x.verdict)}</span> <span class="faint" style="font-size:12px">${esc(x.book)}</span></h4><p class="muted">${esc(x.result)}</p></div>`).join("")}</div>
     </div>`);
   };
+
+  /* ---------------- Scoreboard (forecast log) and the 24/7 desk ---------------- */
+  const SB_NAMES = { desk: "All desks combined" };
+  const skill = (x) => (x == null ? '<span class="faint">n/a</span>' : `<b class="${x.skill > 0 ? "up" : "down"}">${x.skill > 0 ? "+" : ""}${(x.skill * 100).toFixed(1)}%</b>`);
+  const deskStatus = (k) => {
+    if (!k || !k.heartbeat) return '<p class="muted">The 24/7 desk on GitHub is not running yet. Until it is, the Scoreboard is worked out on your Mac.</p>';
+    const b = k.heartbeat;
+    return `<p>${k.cloud ? "The 24/7 desk is <b>running</b>" : "The 24/7 desk has <b>not checked in for over an hour</b>"}: last check ${ago(b.time)}, ${b.open_trades} tested trade${b.open_trades === 1 ? "" : "s"} open. ${esc(b.news || "")}</p>`;
+  };
+  const edgeCards = (sb) => (sb && sb.edges && sb.edges.length ? sb.edges.map((e) => `<div class="rule"><h4>${esc(e.reads)} <span class="verdict works">Edge, ${esc(e.horizon)} ahead</span></h4>
+      <p>Today: <b>${pct(e.now)}</b> chance Brent is higher in ${esc(e.horizon)} (normal ${pct(e.base)}). Beat the base rate in 1988-2012, since 2013 and in the last 3 years; luck check p = ${e.p}.</p></div>`).join("") : "");
+  renderers.lab = ((base) => async () => {
+    await base();
+    let k;
+    try { k = await api("/api/desk"); } catch (e) { return; }
+    const sb = k.scoreboard;
+    if (!sb || !sb.daily) return;
+    const rows = (hz) => hz.forecasters.map((f) => `<tr><td>${esc(SB_NAMES[f.name] || f.reads)}</td><td class="faint">${esc(f.desk)}</td>
+      <td class="num">${skill(f.design)}</td><td class="num">${skill(f.confirm)}</td><td class="num">${skill(f.recent)}</td><td class="num">${f.p}</td>
+      <td>${f.edge ? '<span class="verdict works">Edge</span>' : '<span class="verdict no">No edge</span>'}</td></tr>`).join("");
+    const table = (part) => Object.entries(part.horizons).map(([h, hz]) => `<details><summary>${esc(h)} ahead (oil rose ${pct(hz.base_now)} of the time)</summary>
+      <table class="tbl"><thead><tr><th>Forecaster</th><th>Desk</th><th class="num">Old years</th><th class="num">Since ${esc(String(part.split).slice(0, 4))}</th><th class="num">Last stretch</th><th class="num">Luck p</th><th></th></tr></thead><tbody>${rows(hz)}</tbody></table></details>`).join("");
+    const live = (sb.live || []).filter((x) => x.calls >= 5);
+    $("#lab-body").insertAdjacentHTML("afterbegin", `<div class="card" style="margin-bottom:20px">
+      <div class="eyebrow">Scoreboard</div>
+      <h3>Every forecaster, scored like a superforecaster</h3>
+      ${deskStatus(k)}
+      <p>Each desk gives odds that Brent is higher after 1 hour, 4 hours, 1 day, 1 week, 1 month and 3 months, using only what was known at the time. Skill is how much better its odds were than simply saying "oil rises as often as it usually does" (0% = no better). An edge needs skill in every period and a luck check p below 0.05. Only edges reach the Playbook and your phone.</p>
+      ${edgeCards(sb)}
+      <h4 style="margin-top:14px">Daily horizons (Brent since 1987)</h4>${table(sb.daily)}
+      ${sb.intraday ? `<h4 style="margin-top:14px">Intraday (hourly WTI futures since 2023)</h4>${table(sb.intraday)}` : ""}
+      ${sb.daily.pairs_tested ? `<p class="muted">Daily search: ${sb.daily.pairs_tested} pairs of signals tested together; ${(sb.daily.pairs_with_edge || []).length} with an edge.</p>` : ""}
+      ${live.length ? `<details><summary>Live record: calls written down before the outcome (${live.reduce((a, x) => a + x.calls, 0)} scored)</summary><table class="tbl"><thead><tr><th>Forecaster</th><th>Horizon</th><th class="num">Calls</th><th class="num">Right</th><th class="num">Skill</th></tr></thead><tbody>${
+        live.map((x) => `<tr><td>${esc(x.forecaster)}</td><td>${esc(x.horizon)}</td><td class="num">${x.calls}</td><td class="num">${pct(x.right)}</td><td class="num">${skill(x)}</td></tr>`).join("")}</tbody></table></details>` : ""}
+      ${k.log && k.log.length ? `<details><summary>Desk log</summary><pre class="mono" style="white-space:pre-wrap;font-size:12px">${esc(k.log.join("\n"))}</pre></details>` : ""}
+    </div>`);
+  })(renderers.lab);
+
+  renderers.playbook = ((base) => async () => {
+    await base();
+    let k;
+    try { k = await api("/api/desk"); } catch (e) { return; }
+    const cards = edgeCards(k.scoreboard);
+    $("#pb-body").insertAdjacentHTML("afterbegin", `<div class="card" style="margin-bottom:14px">${deskStatus(k)}${cards ? `<h3>Proven forecast edges</h3>${cards}` : ""}</div>`);
+  })(renderers.playbook);
 
   /* ---------------- journal ---------------- */
   const post = async (path, body, method = "POST") => {
@@ -815,7 +958,7 @@
 
   /* ---------------- sources ---------------- */
   const NAMES = { prices: "Brent and WTI prices", curve: "Futures curve", events: "Conflict events (GDELT)", news: "News", cot: "COT positioning",
-    eia: "US inventories (EIA)", calendar: "Calendar", ofac: "OFAC sanctions actions", straits: "Strait transits (IMF PortWatch)", ships: "Live tankers (aisstream + Digitraffic)", opec_production: "OPEC+ production (EIA)", lab: "Strategy test lab (history)", playbook: "Playbook (tested setups)" };
+    eia: "US inventories (EIA)", calendar: "Calendar", ofac: "OFAC sanctions actions", straits: "Strait transits (IMF PortWatch)", ships: "Live tankers (aisstream + Digitraffic)", opec_production: "OPEC+ production (EIA)", lab: "Strategy test lab (history)", playbook: "Playbook (tested setups)", forecasts: "Forecast scorecard" };
   renderers.sources = async () => {
     const s = await api("/api/status");
     $("#src-table").innerHTML = `<thead><tr><th></th><th>Feed</th><th>Source</th><th>Freshness</th><th>Last update</th><th>Notes</th></tr></thead><tbody>${

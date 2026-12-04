@@ -47,9 +47,29 @@ def find_chat() -> str | None:
     return None
 
 
+CLOUD_HEARTBEAT = "https://raw.githubusercontent.com/traderkith/predictive-engine/desk-data/heartbeat.json"
+_cloud = {"checked": 0.0, "alive": False}
+
+
+def cloud_watcher_alive() -> bool:
+    """True when the 24/7 desk on GitHub checked in during the last hour. The Mac then leaves phone alerts to
+    it, so the same alert never arrives twice. Checked at most every 10 minutes."""
+    if env("GITHUB_ACTIONS") == "true":
+        return False
+    now = time.time()
+    if now - _cloud["checked"] > 600:
+        _cloud["checked"] = now
+        try:
+            beat = httpx.get(CLOUD_HEARTBEAT, timeout=8).json()
+            _cloud["alive"] = now - float(beat.get("time", 0)) < 3600
+        except Exception:  # noqa: BLE001
+            _cloud["alive"] = False
+    return _cloud["alive"]
+
+
 def send(text: str) -> bool:
     """Send one message; never raises, so an alert problem can't stop the portal."""
-    if not enabled():
+    if not enabled() or cloud_watcher_alive():
         return False
     try:
         _call("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text=text[:4000], disable_web_page_preview=True)

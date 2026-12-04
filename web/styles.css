@@ -323,3 +323,11 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .meter .spark { width: 100%; height: 60px; display: block; }
 .leans { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; }
 .hp-alert { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(48, 209, 88, 0.16); }
+
+/* ---------------- scorecard ---------------- */
+.verdict.beats { background: rgba(48, 209, 88, 0.16); color: var(--green); }
+.verdict.slight { background: rgba(255, 159, 10, 0.16); color: var(--orange); }
+.verdict.worse { background: rgba(255, 69, 58, 0.16); color: var(--red); }
+.sc-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
+.sc-chance { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tbl td .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
