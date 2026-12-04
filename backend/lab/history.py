@@ -5,6 +5,7 @@ Sources (US government, free, no key):
   EIA daily futures        WTI month 1 and month 4 (1983 to April 2024, EIA stopped)
   EIA weekly US crude stocks (excluding the emergency reserve) since 1982
   CFTC Commitments of Traders, WTI hedge fund ("managed money") positions since 2006
+  GDELT daily news files    oil-news article count and tone, every day since April 2013
 
 A copy of every series is kept in data/lab/history/ so the lab works
 offline. The daily refresh writes newer copies to cache/lab/.
@@ -13,6 +14,10 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
+import io
+import re
+import statistics
+import zipfile
 from pathlib import Path
 
 from ..core import CACHE_DIR, DATA, fetch
@@ -51,6 +56,14 @@ GPR_DAILY = "https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xl
 GPR_MONTHLY = "https://www.matteoiacoviello.com/gpr_files/data_gpr_export.xls"
 GPR_COUNTRIES = ["SAU", "ISR", "RUS", "UKR", "VEN", "EGY", "TUR", "USA", "CHN"]
 COT_URL = "https://publicreporting.cftc.gov/resource/72hh-3qpy.json"
+# Daily oil-news volume and tone (GDELT 1.0 daily event files, free, no key, every day since April 2013).
+# Each file lists the news articles GDELT read that day; we count the articles whose web address is
+# about oil (crude, OPEC, Brent, refinery, tanker...) and average their tone (negative = gloomy).
+GDELT_DAILY = "https://data.gdeltproject.org/events/{day}.export.CSV.zip"
+OIL_NEWS_WORDS = re.compile(r"(?:^|[^a-z])(oil|crude|opec|brent|wti|petroleum|refiner(?:y|ies)?|tankers?|barrels?|"
+                            r"aramco|gasoline|diesel)(?:[^a-z]|$)")
+OIL_NEWS_START = "2013-04-01"
+OIL_NEWS_DAYS_PER_RUN = 60   # catch up at most two months per refresh
 WTI_CODE = "067651"
 
 
@@ -125,6 +138,54 @@ def parse_gpr_monthly(content: bytes) -> list[tuple]:
     return out
 
 
+def parse_gdelt_day(raw: bytes) -> tuple[int, int, float]:
+    """One GDELT 1.0 daily events file -> (oil articles, all articles, average tone of the oil articles)."""
+    z = zipfile.ZipFile(io.BytesIO(raw))
+    text = z.read(z.namelist()[0]).decode("utf-8", "replace")
+    every, oil = set(), {}
+    for line in text.split("\n"):
+        f = line.split("\t")
+        if len(f) < 58:
+            continue
+        url = f[57].strip().lower()
+        if not url:
+            continue
+        every.add(url)
+        if OIL_NEWS_WORDS.search(url.split("?")[0]):
+            try:
+                oil.setdefault(url, []).append(float(f[34]))
+            except ValueError:
+                continue
+    tones = [statistics.fmean(v) for v in oil.values()]
+    return len(oil), len(every), round(statistics.fmean(tones), 3) if tones else 0.0
+
+
+async def update_oil_news() -> str | None:
+    """Add the days missing from the oil-news series (yesterday's file appears early the next morning)."""
+    rows = load("oil_news")
+    have = rows[-1][0] if rows else OIL_NEWS_START
+    day = dt.date.fromisoformat(have) + dt.timedelta(days=1 if rows else 0)
+    last = dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=1)
+    added, note = 0, None
+    while day <= last and added < OIL_NEWS_DAYS_PER_RUN:
+        try:
+            r = await fetch(GDELT_DAILY.format(day=day.strftime("%Y%m%d")), headers={"User-Agent": "Mozilla/5.0"})
+            oil, every, tone = parse_gdelt_day(r.content)
+        except Exception as exc:  # noqa: BLE001
+            if day >= last - dt.timedelta(days=1):
+                break   # not published yet: try again on the next refresh
+            note = f"oil_news: GDELT has no file for {day} ({exc}), skipped"
+            day += dt.timedelta(days=1)
+            continue
+        rows.append((day.isoformat(), oil, every, tone))
+        added += 1
+        day += dt.timedelta(days=1)
+    if added:
+        _write("oil_news", ["date", "oil_articles", "all_articles", "oil_tone"],
+               [(d, int(o), int(a), t) for d, o, a, t in rows])
+    return note
+
+
 def _write(name: str, header: list[str], rows: list[tuple]) -> None:
     FRESH.mkdir(parents=True, exist_ok=True)
     tmp = FRESH / f"{name}.csv.tmp"
@@ -186,6 +247,12 @@ async def download() -> list[str]:
         _write("cot", ["date", "open_interest", "mm_long", "mm_short", "prod_long", "prod_short"], rows)
     except Exception as exc:  # noqa: BLE001
         notes.append(f"cot: {exc}")
+    try:
+        note = await update_oil_news()
+        if note:
+            notes.append(note)
+    except Exception as exc:  # noqa: BLE001
+        notes.append(f"oil_news: {exc}")
     return notes
 
 

@@ -114,9 +114,11 @@ def daily_states(m: research.Market) -> dict[str, tuple[str, str, np.ndarray]]:
     out["news_gpr"] = ("Geopolitics", "Geopolitical risk news count (7-day) unusually high or low", _sign(_z(g7, 250), 1.0))
     ga, gt = _asof(m, "gpr", col=2), _asof(m, "gpr", col=3)
     out["news_gpr_acts"] = ("Geopolitics", "Actual events vs threats in geopolitical news", _sign(_z(ga - gt, 250), 1.0))
-    if history.load(NEWS):
-        cnt, tone = _asof(m, NEWS, col=1), _asof(m, NEWS, col=3)
-        allc = _asof(m, NEWS, col=2)
+    # oil_news (GDELT daily files, 2013 on, no rate limit) when present, else the DOC API archive (2017 on)
+    news = "oil_news" if history.load("oil_news") else NEWS
+    if history.load(news):
+        cnt, tone = _asof(m, news, col=1), _asof(m, news, col=3)
+        allc = _asof(m, news, col=2)
         share = np.where(allc > 0, cnt / allc, np.nan)
         out["news_oil_volume"] = ("News", "Oil news volume (GDELT) unusually high or low", _sign(_z(share, 250), 1.0))
         out["news_oil_tone"] = ("News", "Oil news tone (GDELT) better or worse than normal", _sign(_z(tone, 250), 1.0))
