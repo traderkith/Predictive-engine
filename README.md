@@ -28,6 +28,20 @@ Open the **Data sources** tab in the portal, paste the key in the **Your free ke
 
 7. **Telegram phone alerts** (2 minutes): new playbook trades and big red oil news on your phone. In Telegram, message **@BotFather**, send `/newbot` and pick a name; it replies with a token. Open your new bot and press **Start**. Paste the token in the **Telegram bot token** box (under "Phone alerts"), click **Save keys**, then **Send test message**. Alerts only go out while the portal runs on your Mac.
 
+## The 24/7 desk (runs without your Mac)
+
+GitHub runs the desk for free every 15 minutes, day and night (`.github/workflows/desk.yml`). Each check reads live prices, the Playbook and the current-market setups, keeps the oil news archive up to date, writes down every forecaster's odds and scores the ones whose time is up. Once a day after the US close it refreshes all history and re-scores everything on the **Scoreboard** (Test lab tab), including a search of every pair of signals.
+
+Your phone only hears from it when a tested trade opens or closes, or when a forecaster newly earns (or loses) a proven edge. While the desk runs, your Mac stops sending phone alerts, so nothing arrives twice.
+
+Phone alerts on the desk, once (2 minutes):
+
+1. Copy your Telegram bot token (from @BotFather, the same one as in the portal).
+2. On GitHub, open this repository's **Settings > Secrets and variables > Actions**, click **New repository secret**, name it `TELEGRAM_BOT_TOKEN`, paste the token and save.
+3. In Telegram, open your bot and send it any message. Within 15 minutes it replies that the desk is watching.
+
+The desk's memory lives on the `desk-data` branch. Its rules for each weekly research round are in `docs/handbook.md`.
+
 ## Change it yourself
 
 Everything that is opinion or a list lives in plain files in the **data** folder, so you can edit it without touching code:

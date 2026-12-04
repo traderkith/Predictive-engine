@@ -204,6 +204,37 @@ def lab():
     return store.payload("lab")
 
 
+_desk_cache: dict = {"at": 0.0, "data": None}
+DESK_RAW = "https://raw.githubusercontent.com/traderkith/predictive-engine/desk-data/{name}"
+
+
+@app.get("/api/desk")
+def desk():
+    """The 24/7 desk on GitHub: its last check-in, the Scoreboard and its research log (refreshed every 10 minutes).
+    If the desk is not running yet, the Scoreboard is computed here instead."""
+    import httpx
+    from .lab import scoreboard
+    now = time.time()
+    if now - _desk_cache["at"] > 600 or _desk_cache["data"] is None:
+        data: dict = {"cloud": False}
+        try:
+            beat = httpx.get(DESK_RAW.format(name="heartbeat.json"), timeout=10)
+            if beat.status_code == 200:
+                data["heartbeat"] = beat.json()
+                data["cloud"] = now - float(data["heartbeat"].get("time", 0)) < 3600
+                data["scoreboard"] = httpx.get(DESK_RAW.format(name="scoreboard.json"), timeout=20).json()
+                data["log"] = httpx.get(DESK_RAW.format(name="desk_log.md"), timeout=10).text.splitlines()[-30:]
+        except Exception:  # noqa: BLE001
+            pass
+        if not data.get("scoreboard"):
+            try:
+                data["scoreboard"] = scoreboard.run()
+            except Exception as exc:  # noqa: BLE001
+                data["error"] = str(exc)
+        _desk_cache.update(at=now, data=data)
+    return _desk_cache["data"]
+
+
 @app.get("/api/playbook")
 def playbook_get():
     """Tested setups, their track record, and which ones have a trade open right now."""

@@ -1,0 +1,65 @@
+# The 24/7 oil desk: checks the market every 15 minutes on GitHub's free servers (free for public repositories).
+# It keeps its memory (alerts sent, forecast log, Scoreboard, news archive) on the `desk-data` branch.
+# Phone alerts: add a repository secret named TELEGRAM_BOT_TOKEN (Settings > Secrets and variables > Actions).
+name: Oil desk 24/7
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      daily:
+        description: "Also run the daily research review now"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oil-desk
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load the desk's memory
+        run: |
+          if git fetch --depth=1 origin desk-data:desk-data; then
+            git worktree add desk-state desk-data
+          else
+            echo "First run: starting a fresh memory."
+            git worktree add --orphan -b desk-data desk-state
+          fi
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Keep downloaded history between checks
+        uses: actions/cache@v4
+        with:
+          path: cache/lab
+          key: history-${{ github.run_id }}
+          restore-keys: history-
+
+      - name: Check the market
+        env:
+          DESK_STATE: desk-state
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: uv run python -m backend.watch ${{ inputs.daily && '--daily' || '' }}
+
+      - name: Save the desk's memory
+        if: always()
+        working-directory: desk-state
+        run: |
+          git config user.name "oil-desk"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Desk check $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git push -q origin desk-data
