@@ -88,6 +88,10 @@ REJECTED = [
      "Lost money on oil (-0.22R a trade, 382 trades); it works on US stocks but not on hourly WTI, even on narrow days."),
     ("First-hour candle direction, stop at its other end, 10R target or out by 15:00", "Zarattini and Aziz 2023 (SSRN 4416622)",
      "Lost money (-0.15R a trade, 987 trades). Waiting for a break of the first hour (the NR7 setup) works better than guessing from its colour."),
+    ("Wednesday: follow or fade the 9:00-10:00 move into the EIA release and the hour after", "Rousse and Sevi (SSRN 2871932)",
+     "Following lost money (-0.07R); fading was about flat (+0.01R, +0.11R after big moves on only 42 trades). Not an edge."),
+    ("Narrow-day breakout split by calm or wild markets", "Kim (volatility regimes)",
+     "Same result in both (+0.20R calm, +0.22R wild), so the filter adds nothing; the setup stays as it is."),
     ("After a big day (range 1.5x normal), follow or fade overnight", "Volatility follow-through",
      "Not stable between periods."),
 ]
