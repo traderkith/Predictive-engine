@@ -105,6 +105,22 @@ BOOK_SYSTEMS = [
                                        "and buying the strongest or selling the weakest energy each month. None passed the lucky-hit check. "
                                        "Closest: when the refiner margin is far from normal, crude followed it (positive in every period, "
                                        "but never clearly beyond luck). Watched, not traded."},
+    {"name": "5 ideas from your SSRN papers (round 13)", "book": "Donninger; Kilian / Krokida; Rousse and Sevi; Hou and Hu",
+     "verdict": "Rejected", "result": "Long Brent / short WTI by whichever curve is steeper: lost money in every period. Oil moves sorted "
+                                       "into demand shocks (stocks up too) and supply shocks (stocks down): no steady follow-through. "
+                                       "1 to 5-day momentum only when the fear index is high: worked after 2013 but lost before. "
+                                       "Fading the first hour after the EIA report (hourly WTI, 2023-2026): lost money, the move tends "
+                                       "to continue. Brent curve slope alone: positive but already covered by the curve and trend setup."},
+    {"name": "Brent and diesel (ICE gasoil) price gap far from normal (round 14)", "book": "Cummins and Bucca; Granger (your SSRN papers)",
+     "verdict": "Close", "result": "Betting the gap closes lost its edge after 2013. Trading Brent in the direction of the gap looked strong at "
+                                    "first, but much of that came from contract roll days; cleaned up it is positive in every period but not "
+                                    "clearly beyond luck, and it failed with US heating oil. Watched; retest when the 2nd-month gasoil arrives."},
+    {"name": "6 ideas from the 14 new books (round 15)", "book": "Murphy; Meadows; Sornette; intermarket books",
+     "verdict": "Rejected", "result": "Breakouts with rising or falling open interest, and trends with falling open interest: no steady "
+                                       "difference. The dollar's trend 0 to 12 months earlier did not predict oil. The oil versus bond-yield "
+                                       "ratio did not improve buy trades in the direction the books expect. Bubble-shaped run-ups did not "
+                                       "fall more than normal. The rig count 12 months earlier (more rigs, then lower oil) was positive in "
+                                       "every period but too weak to trade: watched. Selling when a war starts was already tested in round 11."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
