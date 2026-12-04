@@ -122,6 +122,18 @@ BOOK_SYSTEMS = [
                                        "ratio did not improve buy trades in the direction the books expect. Bubble-shaped run-ups did not "
                                        "fall more than normal. The rig count 12 months earlier (more rigs, then lower oil) was positive in "
                                        "every period but too weak to trade: watched. Selling when a war starts was already tested in round 11."},
+    {"name": "Trade against forecasters who are often wrong (round 16)", "book": "Your idea; EIA forecasts 2004-2026 (268 monthly reports)",
+     "verdict": "Rejected", "result": "The EIA's Brent and WTI price forecasts were right about direction 47-57% of the time at 1, 3, 6 "
+                                       "and 12 months: about a coin flip, never close to 9 out of 10 wrong. Trading against the forecast, "
+                                       "against big forecast calls, or against monthly forecast upgrades did not hold in both 2004-2012 and "
+                                       "2013-2026, and Brent and WTI futures disagreed. Forecasts in data/lab/history/steo_forecasts.csv."},
+    {"name": "Trade against analyst consensus misses (round 16)", "book": "Your idea; analyst forecasts vs actual results 2007-2025",
+     "verdict": "Close", "result": "No consensus is wrong most of the time: weekly US crude stocks, payrolls, CPI, ISM and retail "
+                                     "sales land above the forecast 40-64% of the time, and one miss does not predict the next. One steady "
+                                     "pattern: in July to September analysts expect smaller stock draws than happen (actual below forecast "
+                                     "56-64% in every period). Buying WTI on EIA report day in those months won 62% (+0.5% a trade after "
+                                     "costs) since 2020, but lost money in 2013-2019, so it is watched, not traded. Selling on report "
+                                     "days in October-February and buying on payroll days made nothing."},
     {"name": "42 day-trade rules on hourly WTI (round 16, intraday desk)", "book": "Crabel; Connors and Raschke; Gao et al.; session and EIA effects",
      "verdict": "Passed", "result": "One passed: after the quietest day of the last 7, trade the break of the first New York hour, out by 15:00. "
                                      "126 trades 2023-2026, +0.21R each after costs, every year positive, and +0.19R in a separate 2021-2022 "
