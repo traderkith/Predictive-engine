@@ -125,6 +125,9 @@ BOOK_SYSTEMS = [
      "verdict": "Passed", "result": "One passed: after the quietest day of the last 7, trade the break of the first New York hour, out by 15:00. "
                                      "126 trades 2023-2026, +0.21R each after costs, every year positive, and +0.19R in a separate 2021-2022 "
                                      "file. Shown on the Playbook as the day trade. The other 41 are listed under 'Day-trade ideas tested'."},
+    {"name": "Follow the last 1 to 5 days only when oil swings hard", "book": "Cifarelli and Paladino (your SSRN papers, PAP-0026)",
+     "verdict": "Rejected", "result": "On Brent and WTI since 1988, following short moves in the wildest third of markets lost money "
+                                       "in almost every period; if anything, wild markets snap back."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
