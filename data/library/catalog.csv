@@ -83,3 +83,23 @@ HTO,book,100 to 1 in the Stock Market,Thomas W. Phelps,long-term investing,2,2,e
 ,book,How to Become a Data Analyst (Annie Nelson),,,0,0,"read, not added: career guide, no trading content",project files
 ,book,Claude AI for finance teams (sample),,,0,0,"read, not added: product guide for corporate finance",project files
 ,book,Study Guide for Technical Analysis of the Futures Markets (Murphy),,,0,0,duplicate: covered by Technical Analysis of the Financial Markets,project files
+PAP-4680994,paper,SSRN 4680994: Intraday Trading Activity and Liquidity on International Crude Oil Futures Markets,Miao and Yang (2023),intraday; inventories; EIA,2,2,extracted; relevance high,project files: library/papers/
+PAP-3569102,paper,SSRN 3569102: Language Sentiment in Fundamental and Noise Trading: Evidence from Crude Oil,"Alfano, Feuerriegel, Neumann",news; sentiment,1,1,extracted; relevance high,project files: library/papers/
+PAP-1295353,paper,SSRN 1295353: Oil Price Dynamics and Speculation,Cifarelli and Paladino (2008),positioning; volatility; momentum,1,1,extracted; relevance high,project files: library/papers/
+PAP-7482799,paper,SSRN 7482799: Do AI Trading Agents Herd?,Artrip and Lee (Federal Reserve),team design,1,1,extracted; team rule,project files: library/papers/
+PAP-6589539,paper,SSRN 6589539: Dissecting AI Trading: Behavioral Finance and Market Bubbles,Ouyang and Sui (2026),team design,1,1,extracted; team rule,project files: library/papers/
+PAP-7119484,paper,SSRN 7119484: AI Trading: Evaluating LLMs for Technical Market Analysis,Ntale (2026),team design,1,1,extracted; team rule,project files: library/papers/
+PAP-2804440,paper,"SSRN 2804440: Competition, transmission and pattern evolution: global oil trade network","Zhang, Ji, Fan",shipping; sanctions; Asia demand,1,1,extracted; background,project files: library/papers/
+PAP-4452704,paper,SSRN 4452704,,,0,0,"read, not added: AI collusion theory, no oil rule",project files: uploads
+PAP-3889596,paper,SSRN 3889596,,,0,0,"read, not added: student regression paper, no out-of-sample test",project files: uploads
+PAP-6716300,paper,SSRN 6716300,,,0,0,"read, not added: paper-trading evaluation, no oil rule",project files: uploads
+PAP-5065576,paper,SSRN 5065576,,,0,0,"read, not added: generic AI in trading",project files: uploads
+PAP-6450338,paper,SSRN 6450338,,,0,0,"read, not added: generic AI in trading",project files: uploads
+PAP-6673841,paper,SSRN 6673841,,,0,0,"read, not added: generic AI in trading",project files: uploads
+PAP-6271998,paper,SSRN 6271998,,,0,0,"read, not added: generic AI in trading",project files: uploads
+PAP-4954734,paper,SSRN 4954734,,,0,0,"read, not added: generic AI in trading",project files: uploads
+PAP-4507114,paper,SSRN 4507114,,,0,0,"read, not added: generic AI in trading",project files: uploads
+PAP-7245261,paper,SSRN 7245261,,,0,0,"read, not added: generic AI in trading",project files: uploads
+PAP-1966809,paper,SSRN 1966809,,,0,0,"read, not added: palm oil labelling law",project files: uploads
+PAP-4255537,paper,SSRN 4255537,,,0,0,"read, not added: microbial degradation of oil spills",project files: uploads
+PAP-2753801,paper,SSRN 2753801,,,0,0,"read, not added: cortical computing slides",project files: uploads
