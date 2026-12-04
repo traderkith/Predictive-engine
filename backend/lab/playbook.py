@@ -151,6 +151,12 @@ BOOK_SYSTEMS = [
                                      "about nothing. Added as 'Season trade with the long-term trend'. Rejected: buying backwardation "
                                      "with low stocks, inventory splits of the setups, 12-month momentum as a filter (helped only on Brent), "
                                      "crowded hedge funds plus a hard break, and price versus its 5-year average."},
+    {"name": "Fade short moves in wild markets; 1st-2nd month spread trades (PAP-0045/46/48)", "book": "Kim; Cummins and Bucca; index roll studies",
+     "verdict": "Rejected", "result": "Fading 2-3 day moves (RSI2 or 2-day swings) in the wildest third of markets lost money on Brent and "
+                                       "WTI. Trading the gap between the 1st and 2nd month back to normal: too few clean trades between "
+                                       "monthly rolls, and losing on Brent. Selling the 1st month against the 2nd during the index-fund "
+                                       "roll (business days 5-9) made a few cents a barrel on WTI (t 1.4 and 1.2): too small for your "
+                                       "account and not offered as a CFD."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
