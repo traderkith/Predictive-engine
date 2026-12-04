@@ -66,3 +66,20 @@ PAP-4746436,paper,SSRN 4746436,,,0,0,"read, not added: qualitative, no oil-tradi
 PAP-5209125,paper,SSRN 5209125,,,0,0,"read, not added: generic overview, no evidence",project files: library/papers/
 PAP-7757524,paper,SSRN 7757524,,,0,0,"read, not added: crypto and fuzzy-logic ranking, not energy",project files: library/papers/
 PAP-7366958,paper,SSRN 7366958,,,0,0,"read, not added: classroom simulation",project files: library/papers/
+WFS,book,The World for Sale,Javier Blas and Jack Farchy,physical oil trading; sanctions; shipping,95,95,extracted (full read),project files: library/books/ or project root
+SF,book,Superforecasting,Philip E. Tetlock and Dan Gardner,forecasting method; team process,135,135,extracted (full read),project files: library/books/ or project root
+ITA,book,Intermarket Technical Analysis / Trading with Intermarket Analysis,John J. Murphy,intermarket; dollar; bonds; commodities,106,106,extracted (full read),project files: library/books/ or project root
+TAFM,book,Technical Analysis of the Financial Markets,John J. Murphy,technical; open interest; COT,144,144,extracted (full read),project files: library/books/ or project root
+HNA,book,The Handbook of News Analytics in Finance,Gautam Mitra and Leela Mitra (eds.),news analytics; sentiment; alerts,95,95,extracted (full read),project files: library/books/ or project root
+TIS,book,Thinking in Systems,Donella H. Meadows,systems thinking; feedback; delays,8,8,extracted (key chapters),project files: library/books/ or project root
+PCA,book,Poor Charlie's Almanack,Charles T. Munger,mental models; biases,6,6,extracted (key chapters),project files: library/books/ or project root
+CK,book,Chaos Kings,Scott Patterson,tail risk; extremes,3,3,extracted (key chapters),project files: library/books/ or project root
+TQ,book,The Quants,Scott Patterson,crowding; leverage; quant history,3,3,extracted (key chapters),project files: library/books/ or project root
+DP,book,Dark Pools,Scott Patterson,market structure; liquidity,2,2,extracted (key chapters),project files: library/books/ or project root
+TG,book,The Trading Game,Gary Stevenson,rates; consensus vs reality,3,3,extracted (key chapters),project files: library/books/ or project root
+VI,book,The Visual Investor,John J. Murphy,intermarket; sectors,3,3,extracted (key chapters),project files: library/books/ or project root
+DAF,book,Data Analytics in Finance,Huijian Dong,data methods; validation,2,2,extracted (key chapters),project files: library/books/ or project root
+HTO,book,100 to 1 in the Stock Market,Thomas W. Phelps,long-term investing,2,2,extracted (key chapters),project files: library/books/ or project root
+,book,How to Become a Data Analyst (Annie Nelson),,,0,0,"read, not added: career guide, no trading content",project files
+,book,Claude AI for finance teams (sample),,,0,0,"read, not added: product guide for corporate finance",project files
+,book,Study Guide for Technical Analysis of the Futures Markets (Murphy),,,0,0,duplicate: covered by Technical Analysis of the Financial Markets,project files
