@@ -84,6 +84,10 @@ REJECTED = [
     ("Morning move followed or faded into settlement", "Intraday reversal", "Lost money both ways."),
     ("Asian move followed or faded in London", "Session spillover", "Lost money both ways."),
     ("Monday or Friday New York session, long or short", "Day-of-week effects", "Not stable: 2023-24 and 2025-26 disagree."),
+    ("Noise-area breakout: trade a close outside the day's normal move band, flat by 15:00", "Zarattini, Aziz and Barbon 2024 (SSRN 4824172)",
+     "Lost money on oil (-0.22R a trade, 382 trades); it works on US stocks but not on hourly WTI, even on narrow days."),
+    ("First-hour candle direction, stop at its other end, 10R target or out by 15:00", "Zarattini and Aziz 2023 (SSRN 4416622)",
+     "Lost money (-0.15R a trade, 987 trades). Waiting for a break of the first hour (the NR7 setup) works better than guessing from its colour."),
     ("After a big day (range 1.5x normal), follow or fade overnight", "Volatility follow-through",
      "Not stable between periods."),
 ]
