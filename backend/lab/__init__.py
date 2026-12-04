@@ -27,3 +27,10 @@ async def refresh_playbook() -> None:
     from . import playbook
     store.put("playbook", await asyncio.to_thread(playbook.refresh), source="Research desk: 27 tested hypotheses",
               latency="checked every 5 minutes")
+
+
+async def refresh_forecasts() -> None:
+    """Log the desks' calls, score the ones that came due, and keep the history scorecard (rebuilt daily)."""
+    from . import forecasts
+    store.put("forecasts", await asyncio.to_thread(forecasts.refresh), source="Forecast log: desks' calls, scored with the Brier score",
+              latency="checked every 5 minutes")

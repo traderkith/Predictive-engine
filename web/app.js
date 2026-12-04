@@ -662,6 +662,79 @@
       <p class="fine">Not financial advice. Tests: rules fixed before testing; design years 1988–2012, confirmation 2013 onwards; ${(d.cost * 100).toFixed(2)}% costs per trade; false-discovery check across all ideas. The futures index holds WTI futures and rolls monthly (EIA data to April 2024, then your TradingView exports, to ${esc(d.futures_until)}); Brent spot runs to ${esc(d.as_of)}. Live prices are scaled to spot, so check your broker's price for the exact level. Checked ${ago(d.checked)}.</p>`;
   };
 
+  /* ---------------- scorecard: how often is the team right ---------------- */
+  const SC_VERDICT = { beats: "Beats guessing", slight: "Small edge, not proven", none: "No better than guessing", worse: "Worse than guessing" };
+  let scMarket = "brent";
+  const chanceWord = (p, base) => {
+    const d = p - base, pts = (x) => `${Math.round(x * 100)} point${Math.round(x * 100) === 1 ? "" : "s"}`;
+    return Math.abs(d) < 0.01 ? "same as normal" : d > 0 ? `<span class="up">${pts(d)} above normal</span>` : `<span class="down">${pts(-d)} below normal</span>`;
+  };
+  renderers.scorecard = async () => {
+    const r = await api("/api/forecasts");
+    const d = r.data;
+    if (!d) { $("#sc-body").innerHTML = `<div class="empty">The team is scoring 35 years of calls (about a minute after start). ${r.error ? esc(r.error) : ""}</div>`; return; }
+    const H = d.horizons, hist = d.history, live = d.live || {}, cur = (live.current || {})[scMarket] || {};
+    const card = (m, hz) => ((hist[m] || {}).horizons || {})[hz];
+    // headline: count the desks that beat guessing anywhere
+    let beats = 0, total = 0, earns = 0;
+    for (const m of Object.keys(hist)) for (const hz of Object.keys(hist[m].horizons)) for (const x of hist[m].horizons[hz].desks) {
+      total++; if (x.verdict === "beats") beats++; if (x.lean_t >= 2 && x.lean_avg > 0) earns++;
+    }
+    const names = (hz) => (hz === "intraday" ? d.intraday_desks : d.desks);
+    const todayRows = H.map((h) => {
+      const c = (cur.horizons || {})[h.id];
+      if (!c) return `<tr><td>${esc(h.name)}<div class="sub">${esc(h.group)}</div></td><td colspan="3" class="muted">${h.id === "intraday" ? "Only while the market is open." : "Waiting for prices."}</td></tr>`;
+      const lean = Object.entries(c.p).filter(([k]) => k !== "team").sort((a, b) => Math.abs(b[1] - c.base) - Math.abs(a[1] - c.base))[0];
+      return `<tr><td>${esc(h.name)}<div class="sub">${esc(h.group)}</div></td>
+        <td class="num"><span class="sc-chance">${pct(c.p.team)}</span><div class="sub">${chanceWord(c.p.team, c.base)}</div></td>
+        <td class="num">${pct(c.base)}</td>
+        <td>${lean ? `${esc(names(h.id)[lean[0]][0])}: ${pct(lean[1])}` : ""}</td></tr>`;
+    }).join("");
+    const trackCard = (h) => {
+      const c = card(scMarket, h.id) || (h.id === "intraday" ? card("wti", "intraday") : null);
+      if (!c) return "";
+      const fromWti = h.id === "intraday" && scMarket !== "wti";
+      const first = c.desks[0] || {};
+      return `<div class="card" style="margin-top:14px"><h3>${esc(h.name)} <span class="faint" style="font-size:13px;font-weight:400">${esc(h.group)} · ${int(c.calls)} calls ${first.from ? `from ${esc(first.from.slice(0, 4))} to ${esc(first.to.slice(0, 4))}` : ""}${fromWti ? " · WTI hourly history" : ""}</span></h3>
+        <p class="muted">Oil was higher ${pct(c.up_share)} of the time. That is the "normal odds" every desk has to beat.</p>
+        <table class="tbl"><thead><tr><th>Desk</th><th class="num">Right about direction</th><th>Better than normal odds?</th><th class="num">Following its lean</th></tr></thead><tbody>${
+          c.desks.map((x) => `<tr><td><b>${esc(x.name)}</b><div class="sub">${esc(x.what)}</div></td>
+            <td class="num">${x.right == null ? "–" : pct(x.right)}<div class="sub">normal odds: ${pct(x.base_right)}</div></td>
+            <td><span class="verdict ${x.verdict}">${SC_VERDICT[x.verdict]}</span><div class="sub">score ${x.skill >= 0 ? "+" : ""}${(x.skill * 100).toFixed(1)}% vs normal${x.early != null ? ` · before ${esc(x.split.slice(0, 4))}: ${x.early >= 0 ? "+" : ""}${(x.early * 100).toFixed(1)}%, after: ${x.late >= 0 ? "+" : ""}${(x.late * 100).toFixed(1)}%` : ""}</div></td>
+            <td class="num ${x.lean_avg >= 0 ? "up" : "down"}">${x.lean_avg == null ? "–" : (x.lean_avg >= 0 ? "+" : "") + (x.lean_avg * 100).toFixed(2) + "% a call"}<div class="sub">${x.lean_t >= 2 ? "real, not luck" : "could be luck"}</div></td></tr>`).join("")}</tbody></table>
+        <details><summary>When the whole team said X%, how often did oil rise?</summary>
+          <table class="tbl cases"><thead><tr><th>Team said</th><th class="num">Oil rose</th><th class="num">Calls</th></tr></thead><tbody>${
+            c.calibration.map((b) => `<tr><td>${esc(b.said)}</td><td class="num">${pct(b.rose)}</td><td class="num">${int(b.n)}</td></tr>`).join("")}</tbody></table>
+          <p class="faint">A well-calibrated team's 60% calls come true about 60% of the time.</p></details></div>`;
+    };
+    const L = live.log || {};
+    const liveCards = H.map((h) => {
+      const rows = (L.cards || {})[`${scMarket}:${h.id}`];
+      if (!rows) return "";
+      return `<h4 style="margin:14px 0 6px">${esc(h.name)}</h4><table class="tbl"><thead><tr><th>Desk</th><th class="num">Scored calls</th><th class="num">Right</th><th class="num">Beat normal odds</th></tr></thead><tbody>${
+        rows.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${int(x.n)}</td><td class="num">${x.right == null ? "–" : pct(x.right)}</td><td class="num">${int(x.beat_base)} of ${int(x.n)}</td></tr>`).join("")}</tbody></table>`;
+    }).join("");
+    $("#sc-body").innerHTML = `
+      <section class="hero">
+        <div class="eyebrow">Scorecard</div>
+        <h1>How often is the team right?</h1>
+        <p class="lead">${beats ? `${beats} of ${total} desk calls beat oil's normal odds.` : `None of the desks calls oil's direction better than oil's normal odds yet.`}
+          ${earns ? `But following the team's lean did make money in ${earns} places: its edge is in the size of the moves it catches, not in being right more often.` : ""}</p>
+        <p>Every week (every 4 hours for intraday) each desk writes down the chance that oil will be higher at the end of the period. When the period ends, the portal checks it and scores it the way Superforecasting teaches (the Brier score). The history below replays 35 years of weekly calls using only what was known at the time, and new calls are logged and scored live from now on.</p>
+      </section>
+      <div class="sc-head"><div class="seg" id="sc-mkt"><button data-v="brent" class="${scMarket === "brent" ? "on" : ""}">Brent</button><button data-v="wti" class="${scMarket === "wti" ? "on" : ""}">US oil (WTI)</button></div>
+        <span class="faint">${cur.as_of ? `Prices up to ${esc(cur.as_of)}` : ""}</span></div>
+      <div class="card"><h3>The team's calls today</h3>
+        <table class="tbl"><thead><tr><th>Period</th><th class="num">Chance oil is higher</th><th class="num">Normal odds</th><th>Desk leaning hardest</th></tr></thead><tbody>${todayRows}</tbody></table>
+        <p class="faint">Only trust a lean from a desk that scores "Beats guessing" below.</p></div>
+      ${H.map(trackCard).join("")}
+      <div class="card" style="margin-top:14px"><h3>Live record (calls logged on this Mac)</h3>
+        <p class="muted">${L.logged ? `${int(L.logged)} calls logged since ${esc(L.since)}, ${int(L.scored)} scored so far.` : "The first calls are logged within 5 minutes."} Weekly calls are made the first time the portal runs each week, intraday calls every 4 hours (on the hour) while the market is open. Results appear here as each period ends; this record only grows while the portal runs.</p>
+        ${liveCards}</div>
+      <p class="fine">Not financial advice. "Right about direction" counts the calls where the desk leaned up or down. "Better than normal odds" compares Brier scores with oil's normal odds; it needs a positive score with a t-value of 2 or more, and positive scores both before and after ${esc((d.split || "").slice(0, 4))}. "Following its lean" is the average move per call when buying while the desk is above normal odds and selling when it is below, before costs. Brent: EIA spot with the ICE Brent curve from your TradingView exports. WTI: rolled futures. Intraday: your TradingView WTI hourly prices. Checked ${ago(d.checked)}.</p>`;
+    $$("#sc-mkt button").forEach((b) => b.addEventListener("click", () => { scMarket = b.dataset.v; renderers.scorecard(); }));
+  };
+
   /* ---------------- test lab ---------------- */
   const pct = (v, d = 0) => (v == null ? "" : (v * 100).toFixed(d) + "%");
   const spct = (v) => (v == null ? "" : (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%");
@@ -815,7 +888,7 @@
 
   /* ---------------- sources ---------------- */
   const NAMES = { prices: "Brent and WTI prices", curve: "Futures curve", events: "Conflict events (GDELT)", news: "News", cot: "COT positioning",
-    eia: "US inventories (EIA)", calendar: "Calendar", ofac: "OFAC sanctions actions", straits: "Strait transits (IMF PortWatch)", ships: "Live tankers (aisstream + Digitraffic)", opec_production: "OPEC+ production (EIA)", lab: "Strategy test lab (history)", playbook: "Playbook (tested setups)" };
+    eia: "US inventories (EIA)", calendar: "Calendar", ofac: "OFAC sanctions actions", straits: "Strait transits (IMF PortWatch)", ships: "Live tankers (aisstream + Digitraffic)", opec_production: "OPEC+ production (EIA)", lab: "Strategy test lab (history)", playbook: "Playbook (tested setups)", forecasts: "Forecast scorecard" };
   renderers.sources = async () => {
     const s = await api("/api/status");
     $("#src-table").innerHTML = `<thead><tr><th></th><th>Feed</th><th>Source</th><th>Freshness</th><th>Last update</th><th>Notes</th></tr></thead><tbody>${
