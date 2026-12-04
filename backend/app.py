@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .brain import brain
-from .lab import refresh_lab, refresh_playbook
+from .lab import refresh_forecasts, refresh_lab, refresh_playbook
 from .explain import explain_event
 from .core import DATA, ROOT, WEB, Job, env, run_job, store
 from .geo import assets
@@ -40,6 +40,7 @@ JOBS = [
     Job("opec_production", eia.refresh_opec_production, every=24 * 60 * MIN, first_delay=25),
     Job("lab", refresh_lab, every=24 * 60 * MIN, first_delay=2),
     Job("playbook", refresh_playbook, every=5 * MIN, first_delay=45),
+    Job("forecasts", refresh_forecasts, every=5 * MIN, first_delay=75),
     Job("phone_news", phone.news_alerts, every=10 * MIN, first_delay=90),
 ]
 
@@ -208,6 +209,11 @@ def lab():
 def playbook_get():
     """Tested setups, their track record, and which ones have a trade open right now."""
     return store.payload("playbook")
+
+
+@app.get("/api/forecasts")
+def forecasts_get():
+    return store.payload("forecasts")
 
 
 @app.get("/api/journal")
