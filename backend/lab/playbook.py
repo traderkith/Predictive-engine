@@ -145,6 +145,12 @@ BOOK_SYSTEMS = [
      "verdict": "Rejected", "result": "Days when the tone of oil news was far from normal (GDELT, 2013-2026, Brent futures): following "
                                        "the tone helped a little in 2013-2019 but lost money from 2020; fading it did the opposite. No "
                                        "steady edge either way."},
+    {"name": "Inventory, trend-filter and value ideas (PAP-0031/32/36/37/38/41)", "book": "Gorton, Hayashi and Rouwenhorst; Antonacci; Gayed; Khandani and Lo; 151 Trading Strategies",
+     "verdict": "Passed", "result": "Only one helped: the season trade taken on the same side as the 200-day average won 62-67% of trades "
+                                     "(about +3-4% each) on Brent and WTI futures in both periods, while season trades against it made "
+                                     "about nothing. Added as 'Season trade with the long-term trend'. Rejected: buying backwardation "
+                                     "with low stocks, inventory splits of the setups, 12-month momentum as a filter (helped only on Brent), "
+                                     "crowded hedge funds plus a hard break, and price versus its 5-year average."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
@@ -354,6 +360,9 @@ HIGH_PROB = [
      "rule": "Take the season trade (buy in February to April, sell in September to November) only when the oil fear index (OVX) "
              "is above its 1-year middle value. In calm markets, skip it. Hold 4 weeks. The fear index only exists since 2007, "
              "so its early record is short."},
+    {"id": "season_trend200", "name": "Season trade with the long-term trend",
+     "rule": "Take the season trade only when Brent is on the same side of its 200-day average: buy in February to April only "
+             "above it, sell in September to November only below it. Hold 4 weeks."},
 ]
 
 
@@ -392,6 +401,8 @@ def _high_prob_signals(m: research.Market) -> dict[str, dict[int, int]]:
         "spring_with_trend": {i: 1 for i, d in hy["season"].signals.items() if d > 0 and nxt("tsmom", i) > 0},
         "autumn_break_short": first({i: -1 for i in range(n) if nxt("donchian55", i) < 0 and nxt("season", i) < 0 and wild[i]}),
         "season_nervous": {i: d for i, d in hy["season"].signals.items() if ovx_hi[i]},
+        "season_trend200": {i: d for i, d in hy["season"].signals.items()
+                            if i >= 200 and (px[i] > statistics.fmean(px[i - 200:i])) == (d > 0)},
     }
 
 
@@ -423,8 +434,9 @@ def high_prob_live(setups: list[dict], m: research.Market, record: dict) -> list
     active = {"all_agree_long": d("donchian55") > 0 and d("season") > 0 and d("carry_trend") > 0,
               "spring_with_trend": d("season") > 0 and trend_up,
               "autumn_break_short": d("donchian55") < 0 and d("season") < 0 and wild,
-              "season_nervous": d("season") != 0 and bool(_ovx_high(m)[-1])}
-    dirs = {"autumn_break_short": -1, "season_nervous": d("season") or 1}
+              "season_nervous": d("season") != 0 and bool(_ovx_high(m)[-1]),
+              "season_trend200": d("season") != 0 and (px[-1] > statistics.fmean(px[-201:-1])) == (d("season") > 0)}
+    dirs = {"autumn_break_short": -1, "season_nervous": d("season") or 1, "season_trend200": d("season") or 1}
     return [{**x, "active": active[x["id"]], "dir": dirs.get(x["id"], 1),
              "record": record.get(x["id"], {})} for x in HIGH_PROB]
 
