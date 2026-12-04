@@ -128,6 +128,10 @@ BOOK_SYSTEMS = [
     {"name": "Follow the last 1 to 5 days only when oil swings hard", "book": "Cifarelli and Paladino (your SSRN papers, PAP-0026)",
      "verdict": "Rejected", "result": "On Brent and WTI since 1988, following short moves in the wildest third of markets lost money "
                                        "in almost every period; if anything, wild markets snap back."},
+    {"name": "News tone shock: follow or fade over 1 to 10 days", "book": "Alfano et al. (your SSRN papers, PAP-0025)",
+     "verdict": "Rejected", "result": "Days when the tone of oil news was far from normal (GDELT, 2013-2026, Brent futures): following "
+                                       "the tone helped a little in 2013-2019 but lost money from 2020; fading it did the opposite. No "
+                                       "steady edge either way."},
     {"name": "Random-timing check on the playbook itself", "book": "Aronson, Evidence-Based Technical Analysis", "verdict": "Passed",
      "result": "Moved to 200 random points in time, the same trades never did as well (p = 0.005). The edge is not luck."},
 ]
