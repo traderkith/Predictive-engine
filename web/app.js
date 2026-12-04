@@ -830,6 +830,51 @@
     </div>`);
   };
 
+  /* ---------------- Scoreboard (forecast log) and the 24/7 desk ---------------- */
+  const SB_NAMES = { desk: "All desks combined" };
+  const skill = (x) => (x == null ? '<span class="faint">n/a</span>' : `<b class="${x.skill > 0 ? "up" : "down"}">${x.skill > 0 ? "+" : ""}${(x.skill * 100).toFixed(1)}%</b>`);
+  const deskStatus = (k) => {
+    if (!k || !k.heartbeat) return '<p class="muted">The 24/7 desk on GitHub is not running yet. Until it is, the Scoreboard is worked out on your Mac.</p>';
+    const b = k.heartbeat;
+    return `<p>${k.cloud ? "The 24/7 desk is <b>running</b>" : "The 24/7 desk has <b>not checked in for over an hour</b>"}: last check ${ago(b.time)}, ${b.open_trades} tested trade${b.open_trades === 1 ? "" : "s"} open. ${esc(b.news || "")}</p>`;
+  };
+  const edgeCards = (sb) => (sb && sb.edges && sb.edges.length ? sb.edges.map((e) => `<div class="rule"><h4>${esc(e.reads)} <span class="verdict works">Edge, ${esc(e.horizon)} ahead</span></h4>
+      <p>Today: <b>${pct(e.now)}</b> chance Brent is higher in ${esc(e.horizon)} (normal ${pct(e.base)}). Beat the base rate in 1988-2012, since 2013 and in the last 3 years; luck check p = ${e.p}.</p></div>`).join("") : "");
+  renderers.lab = ((base) => async () => {
+    await base();
+    let k;
+    try { k = await api("/api/desk"); } catch (e) { return; }
+    const sb = k.scoreboard;
+    if (!sb || !sb.daily) return;
+    const rows = (hz) => hz.forecasters.map((f) => `<tr><td>${esc(SB_NAMES[f.name] || f.reads)}</td><td class="faint">${esc(f.desk)}</td>
+      <td class="num">${skill(f.design)}</td><td class="num">${skill(f.confirm)}</td><td class="num">${skill(f.recent)}</td><td class="num">${f.p}</td>
+      <td>${f.edge ? '<span class="verdict works">Edge</span>' : '<span class="verdict no">No edge</span>'}</td></tr>`).join("");
+    const table = (part) => Object.entries(part.horizons).map(([h, hz]) => `<details><summary>${esc(h)} ahead (oil rose ${pct(hz.base_now)} of the time)</summary>
+      <table class="tbl"><thead><tr><th>Forecaster</th><th>Desk</th><th class="num">Old years</th><th class="num">Since ${esc(String(part.split).slice(0, 4))}</th><th class="num">Last stretch</th><th class="num">Luck p</th><th></th></tr></thead><tbody>${rows(hz)}</tbody></table></details>`).join("");
+    const live = (sb.live || []).filter((x) => x.calls >= 5);
+    $("#lab-body").insertAdjacentHTML("afterbegin", `<div class="card" style="margin-bottom:20px">
+      <div class="eyebrow">Scoreboard</div>
+      <h3>Every forecaster, scored like a superforecaster</h3>
+      ${deskStatus(k)}
+      <p>Each desk gives odds that Brent is higher after 1 hour, 4 hours, 1 day, 1 week, 1 month and 3 months, using only what was known at the time. Skill is how much better its odds were than simply saying "oil rises as often as it usually does" (0% = no better). An edge needs skill in every period and a luck check p below 0.05. Only edges reach the Playbook and your phone.</p>
+      ${edgeCards(sb)}
+      <h4 style="margin-top:14px">Daily horizons (Brent since 1987)</h4>${table(sb.daily)}
+      ${sb.intraday ? `<h4 style="margin-top:14px">Intraday (hourly WTI futures since 2023)</h4>${table(sb.intraday)}` : ""}
+      ${sb.daily.pairs_tested ? `<p class="muted">Daily search: ${sb.daily.pairs_tested} pairs of signals tested together; ${(sb.daily.pairs_with_edge || []).length} with an edge.</p>` : ""}
+      ${live.length ? `<details><summary>Live record: calls written down before the outcome (${live.reduce((a, x) => a + x.calls, 0)} scored)</summary><table class="tbl"><thead><tr><th>Forecaster</th><th>Horizon</th><th class="num">Calls</th><th class="num">Right</th><th class="num">Skill</th></tr></thead><tbody>${
+        live.map((x) => `<tr><td>${esc(x.forecaster)}</td><td>${esc(x.horizon)}</td><td class="num">${x.calls}</td><td class="num">${pct(x.right)}</td><td class="num">${skill(x)}</td></tr>`).join("")}</tbody></table></details>` : ""}
+      ${k.log && k.log.length ? `<details><summary>Desk log</summary><pre class="mono" style="white-space:pre-wrap;font-size:12px">${esc(k.log.join("\n"))}</pre></details>` : ""}
+    </div>`);
+  })(renderers.lab);
+
+  renderers.playbook = ((base) => async () => {
+    await base();
+    let k;
+    try { k = await api("/api/desk"); } catch (e) { return; }
+    const cards = edgeCards(k.scoreboard);
+    $("#pb-body").insertAdjacentHTML("afterbegin", `<div class="card" style="margin-bottom:14px">${deskStatus(k)}${cards ? `<h3>Proven forecast edges</h3>${cards}` : ""}</div>`);
+  })(renderers.playbook);
+
   /* ---------------- journal ---------------- */
   const post = async (path, body, method = "POST") => {
     const r = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });

@@ -19,6 +19,7 @@ import datetime as dt
 import bisect
 import json
 import math
+import os
 import statistics
 import subprocess
 import sys
@@ -302,6 +303,8 @@ def _notify_new(items: list[dict]) -> None:
             seen.add(key)
             fresh.append((it, o))
     SEEN.write_text(json.dumps(sorted(seen)))
+    if os.environ.get("DESK_WATCH") == "1":   # the 24/7 desk (backend/watch.py) sends its own alerts
+        return
     from .. import phone
     for it, o in fresh:
         side = "BUY" if o["dir"] > 0 else "SELL"
