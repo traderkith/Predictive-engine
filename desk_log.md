@@ -1,0 +1,1 @@
+- 2026-12-05 01:48 UTC: Research review: 76 daily forecasts, 12 intraday forecasts and 544 signal pairs scored. Edges: none.

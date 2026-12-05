@@ -1,0 +1,2395 @@
+{
+ "daily": {
+  "market": "Brent",
+  "as_of": "2026-12-04",
+  "split": "2013-01-01",
+  "recent_from": "2023-12-05",
+  "horizons": {
+   "1 day": {
+    "h": 1,
+    "base_now": 0.506,
+    "forecasters": [
+     {
+      "name": "trend_20",
+      "desk": "Technical",
+      "reads": "Brent up or down over 1 month",
+      "now": 0.482,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": 0.0013,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": 0.0018,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": 0.0005,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.048,
+      "edge": false
+     },
+     {
+      "name": "trend_60",
+      "desk": "Technical",
+      "reads": "Brent up or down over 3 months",
+      "now": 0.496,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": 0.0003,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": -0.0007,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": -0.0026,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.592,
+      "edge": false
+     },
+     {
+      "name": "trend_250",
+      "desk": "Technical",
+      "reads": "Brent up or down over 12 months",
+      "now": 0.516,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": -0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": 0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": -0.002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.508,
+      "edge": false
+     },
+     {
+      "name": "breakout_55",
+      "desk": "Technical",
+      "reads": "Close above the 55-day high / below the 55-day low",
+      "now": 0.507,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": -0.0003,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": 0.0013,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": 0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.282,
+      "edge": false
+     },
+     {
+      "name": "season",
+      "desk": "Fundamental",
+      "reads": "Calendar month",
+      "now": 0.484,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": -0.0049,
+       "strong_calls": 4,
+       "strong_hit": 0.25
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": -0.0008,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": -0.0025,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 1.0,
+      "edge": false
+     },
+     {
+      "name": "curve",
+      "desk": "Fundamental",
+      "reads": "Futures curve: backwardation or contango",
+      "now": 0.504,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": -0.0009,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": -0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": 0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.992,
+      "edge": false
+     },
+     {
+      "name": "inter_dxy",
+      "desk": "Intermarket",
+      "reads": "US dollar 1-month change",
+      "now": 0.497,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": -0.0005,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": 0.0003,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": -0.0001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.698,
+      "edge": false
+     },
+     {
+      "name": "inter_tnx",
+      "desk": "Intermarket",
+      "reads": "US 10-year yield 1-month change",
+      "now": 0.516,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": -0.0005,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": 0.0006,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": 0.0015,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.602,
+      "edge": false
+     },
+     {
+      "name": "inter_spx",
+      "desk": "Intermarket",
+      "reads": "S&P 500 1-month change",
+      "now": 0.512,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": -0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": -0.0,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": 0.0006,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.718,
+      "edge": false
+     },
+     {
+      "name": "fear_vix",
+      "desk": "Intermarket",
+      "reads": "Stock fear index (VIX) unusually high or low",
+      "now": 0.512,
+      "base": 0.506,
+      "design": {
+       "n": 4823,
+       "skill": -0.0019,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": 0.0005,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": 0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.964,
+      "edge": false
+     },
+     {
+      "name": "fear_ovx",
+      "desk": "Intermarket",
+      "reads": "Oil fear index (OVX) unusually high or low",
+      "now": 0.524,
+      "base": 0.506,
+      "design": {
+       "n": 1289,
+       "skill": -0.0028,
+       "strong_calls": 7,
+       "strong_hit": 0.429
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": -0.0,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": -0.0066,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.724,
+      "edge": false
+     },
+     {
+      "name": "news_gpr",
+      "desk": "Geopolitics",
+      "reads": "Geopolitical risk news count (7-day) unusually high or low",
+      "now": 0.511,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": -0.0005,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": -0.0005,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": -0.0024,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.812,
+      "edge": false
+     },
+     {
+      "name": "news_gpr_acts",
+      "desk": "Geopolitics",
+      "reads": "Actual events vs threats in geopolitical news",
+      "now": 0.506,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": -0.0009,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": -0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": -0.0019,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.884,
+      "edge": false
+     },
+     {
+      "name": "news_oil_volume",
+      "desk": "News",
+      "reads": "Oil news volume (GDELT) unusually high or low",
+      "now": 0.505,
+      "base": 0.506,
+      "design": null,
+      "confirm": {
+       "n": 3346,
+       "skill": -0.0022,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": -0.001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.812,
+      "edge": false
+     },
+     {
+      "name": "news_oil_tone",
+      "desk": "News",
+      "reads": "Oil news tone (GDELT) better or worse than normal",
+      "now": 0.522,
+      "base": 0.506,
+      "design": null,
+      "confirm": {
+       "n": 3346,
+       "skill": -0.0008,
+       "strong_calls": 17,
+       "strong_hit": 0.529
+      },
+      "recent": {
+       "n": 759,
+       "skill": 0.0019,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.618,
+      "edge": false
+     },
+     {
+      "name": "cot_funds",
+      "desk": "Positioning",
+      "reads": "Hedge fund net position change over 4 weeks",
+      "now": 0.502,
+      "base": 0.506,
+      "design": {
+       "n": 1619,
+       "skill": -0.0044,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": -0.0005,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": -0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.97,
+      "edge": false
+     },
+     {
+      "name": "us_stocks",
+      "desk": "Fundamental",
+      "reads": "US crude stocks 1-year change unusually high or low",
+      "now": 0.505,
+      "base": 0.506,
+      "design": {
+       "n": 4861,
+       "skill": -0.0013,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": 0.0,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": -0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.908,
+      "edge": false
+     },
+     {
+      "name": "playbook_vote",
+      "desk": "Playbook",
+      "reads": "How many Playbook setups lean long minus short",
+      "now": 0.518,
+      "base": 0.506,
+      "design": {
+       "n": 5111,
+       "skill": -0.0009,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": 0.0009,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 759,
+       "skill": -0.0026,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.592,
+      "edge": false
+     },
+     {
+      "name": "desk",
+      "desk": "All desks",
+      "reads": "Skill-weighted mix of every forecaster, sharpened",
+      "now": 0.487,
+      "base": 0.506,
+      "design": {
+       "n": 4696,
+       "skill": -0.0015,
+       "strong_calls": 65,
+       "strong_hit": 0.492
+      },
+      "confirm": {
+       "n": 3533,
+       "skill": -0.0031,
+       "strong_calls": 275,
+       "strong_hit": 0.571
+      },
+      "recent": {
+       "n": 759,
+       "skill": 0.0,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.872,
+      "edge": false
+     }
+    ]
+   },
+   "1 week": {
+    "h": 5,
+    "base_now": 0.528,
+    "forecasters": [
+     {
+      "name": "trend_20",
+      "desk": "Technical",
+      "reads": "Brent up or down over 1 month",
+      "now": 0.503,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0028,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": 0.0044,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": 0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.458,
+      "edge": false
+     },
+     {
+      "name": "trend_60",
+      "desk": "Technical",
+      "reads": "Brent up or down over 3 months",
+      "now": 0.519,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0016,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0006,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0035,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.892,
+      "edge": false
+     },
+     {
+      "name": "trend_250",
+      "desk": "Technical",
+      "reads": "Brent up or down over 12 months",
+      "now": 0.537,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0025,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": 0.0003,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0031,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.96,
+      "edge": false
+     },
+     {
+      "name": "breakout_55",
+      "desk": "Technical",
+      "reads": "Close above the 55-day high / below the 55-day low",
+      "now": 0.527,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0016,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": 0.0009,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.746,
+      "edge": false
+     },
+     {
+      "name": "season",
+      "desk": "Fundamental",
+      "reads": "Calendar month",
+      "now": 0.538,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0132,
+       "strong_calls": 412,
+       "strong_hit": 0.464
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0058,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0054,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.994,
+      "edge": false
+     },
+     {
+      "name": "curve",
+      "desk": "Fundamental",
+      "reads": "Futures curve: backwardation or contango",
+      "now": 0.523,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0042,
+       "strong_calls": 96,
+       "strong_hit": 0.542
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0013,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0023,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.972,
+      "edge": false
+     },
+     {
+      "name": "inter_dxy",
+      "desk": "Intermarket",
+      "reads": "US dollar 1-month change",
+      "now": 0.505,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0016,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": 0.0038,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0023,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.334,
+      "edge": false
+     },
+     {
+      "name": "inter_tnx",
+      "desk": "Intermarket",
+      "reads": "US 10-year yield 1-month change",
+      "now": 0.541,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0023,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0014,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0043,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.884,
+      "edge": false
+     },
+     {
+      "name": "inter_spx",
+      "desk": "Intermarket",
+      "reads": "S&P 500 1-month change",
+      "now": 0.529,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0017,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0003,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.908,
+      "edge": false
+     },
+     {
+      "name": "fear_vix",
+      "desk": "Intermarket",
+      "reads": "Stock fear index (VIX) unusually high or low",
+      "now": 0.525,
+      "base": 0.528,
+      "design": {
+       "n": 4823,
+       "skill": -0.0036,
+       "strong_calls": 2,
+       "strong_hit": 0.0
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0009,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": 0.002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.964,
+      "edge": false
+     },
+     {
+      "name": "fear_ovx",
+      "desk": "Intermarket",
+      "reads": "Oil fear index (OVX) unusually high or low",
+      "now": 0.541,
+      "base": 0.528,
+      "design": {
+       "n": 1289,
+       "skill": -0.0123,
+       "strong_calls": 64,
+       "strong_hit": 0.5
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0018,
+       "strong_calls": 1,
+       "strong_hit": 0.0
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0112,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.832,
+      "edge": false
+     },
+     {
+      "name": "news_gpr",
+      "desk": "Geopolitics",
+      "reads": "Geopolitical risk news count (7-day) unusually high or low",
+      "now": 0.533,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0025,
+       "strong_calls": 6,
+       "strong_hit": 0.167
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0007,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0055,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.902,
+      "edge": false
+     },
+     {
+      "name": "news_gpr_acts",
+      "desk": "Geopolitics",
+      "reads": "Actual events vs threats in geopolitical news",
+      "now": 0.533,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0014,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": 0.0013,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.618,
+      "edge": false
+     },
+     {
+      "name": "news_oil_volume",
+      "desk": "News",
+      "reads": "Oil news volume (GDELT) unusually high or low",
+      "now": 0.526,
+      "base": 0.528,
+      "design": null,
+      "confirm": {
+       "n": 3342,
+       "skill": -0.0057,
+       "strong_calls": 154,
+       "strong_hit": 0.481
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.834,
+      "edge": false
+     },
+     {
+      "name": "news_oil_tone",
+      "desk": "News",
+      "reads": "Oil news tone (GDELT) better or worse than normal",
+      "now": 0.518,
+      "base": 0.528,
+      "design": null,
+      "confirm": {
+       "n": 3342,
+       "skill": -0.0052,
+       "strong_calls": 272,
+       "strong_hit": 0.504
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0054,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.736,
+      "edge": false
+     },
+     {
+      "name": "cot_funds",
+      "desk": "Positioning",
+      "reads": "Hedge fund net position change over 4 weeks",
+      "now": 0.502,
+      "base": 0.528,
+      "design": {
+       "n": 1619,
+       "skill": -0.0182,
+       "strong_calls": 89,
+       "strong_hit": 0.416
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0013,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": 0.0048,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.982,
+      "edge": false
+     },
+     {
+      "name": "us_stocks",
+      "desk": "Fundamental",
+      "reads": "US crude stocks 1-year change unusually high or low",
+      "now": 0.508,
+      "base": 0.528,
+      "design": {
+       "n": 4861,
+       "skill": -0.0011,
+       "strong_calls": 91,
+       "strong_hit": 0.429
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0015,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0003,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.682,
+      "edge": false
+     },
+     {
+      "name": "playbook_vote",
+      "desk": "Playbook",
+      "reads": "How many Playbook setups lean long minus short",
+      "now": 0.529,
+      "base": 0.528,
+      "design": {
+       "n": 5111,
+       "skill": -0.0042,
+       "strong_calls": 172,
+       "strong_hit": 0.459
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0017,
+       "strong_calls": 142,
+       "strong_hit": 0.458
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0115,
+       "strong_calls": 11,
+       "strong_hit": 0.182
+      },
+      "p": 0.898,
+      "edge": false
+     },
+     {
+      "name": "desk",
+      "desk": "All desks",
+      "reads": "Skill-weighted mix of every forecaster, sharpened",
+      "now": 0.516,
+      "base": 0.528,
+      "design": {
+       "n": 4696,
+       "skill": -0.0076,
+       "strong_calls": 224,
+       "strong_hit": 0.518
+      },
+      "confirm": {
+       "n": 3529,
+       "skill": -0.0162,
+       "strong_calls": 295,
+       "strong_hit": 0.529
+      },
+      "recent": {
+       "n": 755,
+       "skill": -0.0016,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.956,
+      "edge": false
+     }
+    ]
+   },
+   "1 month": {
+    "h": 20,
+    "base_now": 0.535,
+    "forecasters": [
+     {
+      "name": "trend_20",
+      "desk": "Technical",
+      "reads": "Brent up or down over 1 month",
+      "now": 0.53,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0046,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.003,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.948,
+      "edge": false
+     },
+     {
+      "name": "trend_60",
+      "desk": "Technical",
+      "reads": "Brent up or down over 3 months",
+      "now": 0.545,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0063,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": 0.0028,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 1.0,
+      "edge": false
+     },
+     {
+      "name": "trend_250",
+      "desk": "Technical",
+      "reads": "Brent up or down over 12 months",
+      "now": 0.553,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0085,
+       "strong_calls": 2,
+       "strong_hit": 0.0
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.0001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0016,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.972,
+      "edge": false
+     },
+     {
+      "name": "breakout_55",
+      "desk": "Technical",
+      "reads": "Close above the 55-day high / below the 55-day low",
+      "now": 0.54,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0028,
+       "strong_calls": 26,
+       "strong_hit": 0.269
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.0032,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0076,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.932,
+      "edge": false
+     },
+     {
+      "name": "season",
+      "desk": "Fundamental",
+      "reads": "Calendar month",
+      "now": 0.633,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0287,
+       "strong_calls": 1926,
+       "strong_hit": 0.508
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.0023,
+       "strong_calls": 360,
+       "strong_hit": 0.589
+      },
+      "recent": {
+       "n": 740,
+       "skill": 0.0432,
+       "strong_calls": 72,
+       "strong_hit": 0.778
+      },
+      "p": 0.906,
+      "edge": false
+     },
+     {
+      "name": "curve",
+      "desk": "Fundamental",
+      "reads": "Futures curve: backwardation or contango",
+      "now": 0.508,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0135,
+       "strong_calls": 116,
+       "strong_hit": 0.491
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": 0.0013,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": 0.0111,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.946,
+      "edge": false
+     },
+     {
+      "name": "inter_dxy",
+      "desk": "Intermarket",
+      "reads": "US dollar 1-month change",
+      "now": 0.505,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0084,
+       "strong_calls": 25,
+       "strong_hit": 0.44
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": 0.0061,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0023,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.774,
+      "edge": false
+     },
+     {
+      "name": "inter_tnx",
+      "desk": "Intermarket",
+      "reads": "US 10-year yield 1-month change",
+      "now": 0.555,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0028,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.0025,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0033,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.778,
+      "edge": false
+     },
+     {
+      "name": "inter_spx",
+      "desk": "Intermarket",
+      "reads": "S&P 500 1-month change",
+      "now": 0.545,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0034,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.0008,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": 0.0041,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.88,
+      "edge": false
+     },
+     {
+      "name": "fear_vix",
+      "desk": "Intermarket",
+      "reads": "Stock fear index (VIX) unusually high or low",
+      "now": 0.53,
+      "base": 0.535,
+      "design": {
+       "n": 4823,
+       "skill": -0.0078,
+       "strong_calls": 139,
+       "strong_hit": 0.432
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.0033,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": 0.0137,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.924,
+      "edge": false
+     },
+     {
+      "name": "fear_ovx",
+      "desk": "Intermarket",
+      "reads": "Oil fear index (OVX) unusually high or low",
+      "now": 0.569,
+      "base": 0.535,
+      "design": {
+       "n": 1289,
+       "skill": -0.0221,
+       "strong_calls": 670,
+       "strong_hit": 0.587
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.0157,
+       "strong_calls": 208,
+       "strong_hit": 0.49
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0057,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.918,
+      "edge": false
+     },
+     {
+      "name": "news_gpr",
+      "desk": "Geopolitics",
+      "reads": "Geopolitical risk news count (7-day) unusually high or low",
+      "now": 0.549,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0084,
+       "strong_calls": 92,
+       "strong_hit": 0.522
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0069,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.974,
+      "edge": false
+     },
+     {
+      "name": "news_gpr_acts",
+      "desk": "Geopolitics",
+      "reads": "Actual events vs threats in geopolitical news",
+      "now": 0.54,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0029,
+       "strong_calls": 7,
+       "strong_hit": 0.0
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.0011,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0057,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.918,
+      "edge": false
+     },
+     {
+      "name": "news_oil_volume",
+      "desk": "News",
+      "reads": "Oil news volume (GDELT) unusually high or low",
+      "now": 0.524,
+      "base": 0.535,
+      "design": null,
+      "confirm": {
+       "n": 3327,
+       "skill": -0.0154,
+       "strong_calls": 696,
+       "strong_hit": 0.506
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0031,
+       "strong_calls": 30,
+       "strong_hit": 0.367
+      },
+      "p": 0.85,
+      "edge": false
+     },
+     {
+      "name": "news_oil_tone",
+      "desk": "News",
+      "reads": "Oil news tone (GDELT) better or worse than normal",
+      "now": 0.516,
+      "base": 0.535,
+      "design": null,
+      "confirm": {
+       "n": 3327,
+       "skill": -0.0097,
+       "strong_calls": 1022,
+       "strong_hit": 0.547
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0082,
+       "strong_calls": 158,
+       "strong_hit": 0.449
+      },
+      "p": 0.722,
+      "edge": false
+     },
+     {
+      "name": "cot_funds",
+      "desk": "Positioning",
+      "reads": "Hedge fund net position change over 4 weeks",
+      "now": 0.476,
+      "base": 0.535,
+      "design": {
+       "n": 1619,
+       "skill": -0.0355,
+       "strong_calls": 218,
+       "strong_hit": 0.362
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": 0.0034,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": 0.0222,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.806,
+      "edge": false
+     },
+     {
+      "name": "us_stocks",
+      "desk": "Fundamental",
+      "reads": "US crude stocks 1-year change unusually high or low",
+      "now": 0.512,
+      "base": 0.535,
+      "design": {
+       "n": 4861,
+       "skill": -0.0169,
+       "strong_calls": 647,
+       "strong_hit": 0.474
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.0035,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0024,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.92,
+      "edge": false
+     },
+     {
+      "name": "playbook_vote",
+      "desk": "Playbook",
+      "reads": "How many Playbook setups lean long minus short",
+      "now": 0.558,
+      "base": 0.535,
+      "design": {
+       "n": 5111,
+       "skill": -0.0099,
+       "strong_calls": 417,
+       "strong_hit": 0.516
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.0125,
+       "strong_calls": 195,
+       "strong_hit": 0.544
+      },
+      "recent": {
+       "n": 740,
+       "skill": -0.0189,
+       "strong_calls": 38,
+       "strong_hit": 0.421
+      },
+      "p": 0.956,
+      "edge": false
+     },
+     {
+      "name": "desk",
+      "desk": "All desks",
+      "reads": "Skill-weighted mix of every forecaster, sharpened",
+      "now": 0.535,
+      "base": 0.535,
+      "design": {
+       "n": 4696,
+       "skill": -0.0097,
+       "strong_calls": 244,
+       "strong_hit": 0.48
+      },
+      "confirm": {
+       "n": 3514,
+       "skill": -0.0241,
+       "strong_calls": 458,
+       "strong_hit": 0.496
+      },
+      "recent": {
+       "n": 740,
+       "skill": 0.0,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.956,
+      "edge": false
+     }
+    ]
+   },
+   "3 months": {
+    "h": 60,
+    "base_now": 0.539,
+    "forecasters": [
+     {
+      "name": "trend_20",
+      "desk": "Technical",
+      "reads": "Brent up or down over 1 month",
+      "now": 0.556,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": -0.0011,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.0005,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 700,
+       "skill": 0.0036,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.692,
+      "edge": false
+     },
+     {
+      "name": "trend_60",
+      "desk": "Technical",
+      "reads": "Brent up or down over 3 months",
+      "now": 0.579,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": -0.003,
+       "strong_calls": 17,
+       "strong_hit": 0.118
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": 0.0039,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 700,
+       "skill": 0.03,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.564,
+      "edge": false
+     },
+     {
+      "name": "trend_250",
+      "desk": "Technical",
+      "reads": "Brent up or down over 12 months",
+      "now": 0.544,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": -0.0033,
+       "strong_calls": 438,
+       "strong_hit": 0.381
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.013,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.0106,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.778,
+      "edge": false
+     },
+     {
+      "name": "breakout_55",
+      "desk": "Technical",
+      "reads": "Close above the 55-day high / below the 55-day low",
+      "now": 0.545,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": 0.0016,
+       "strong_calls": 13,
+       "strong_hit": 0.308
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.0033,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.0071,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.594,
+      "edge": false
+     },
+     {
+      "name": "season",
+      "desk": "Fundamental",
+      "reads": "Calendar month",
+      "now": 0.616,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": -0.0465,
+       "strong_calls": 1024,
+       "strong_hit": 0.378
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": 0.0003,
+       "strong_calls": 845,
+       "strong_hit": 0.561
+      },
+      "recent": {
+       "n": 700,
+       "skill": 0.022,
+       "strong_calls": 171,
+       "strong_hit": 0.573
+      },
+      "p": 0.966,
+      "edge": false
+     },
+     {
+      "name": "curve",
+      "desk": "Fundamental",
+      "reads": "Futures curve: backwardation or contango",
+      "now": 0.488,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": -0.0329,
+       "strong_calls": 278,
+       "strong_hit": 0.281
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": 0.0065,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 700,
+       "skill": 0.0429,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.89,
+      "edge": false
+     },
+     {
+      "name": "inter_dxy",
+      "desk": "Intermarket",
+      "reads": "US dollar 1-month change",
+      "now": 0.534,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": -0.0053,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.0037,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.842,
+      "edge": false
+     },
+     {
+      "name": "inter_tnx",
+      "desk": "Intermarket",
+      "reads": "US 10-year yield 1-month change",
+      "now": 0.553,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": -0.0056,
+       "strong_calls": 142,
+       "strong_hit": 0.303
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.0021,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.0001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.844,
+      "edge": false
+     },
+     {
+      "name": "inter_spx",
+      "desk": "Intermarket",
+      "reads": "S&P 500 1-month change",
+      "now": 0.546,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": -0.0076,
+       "strong_calls": 121,
+       "strong_hit": 0.413
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.0027,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.0041,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.954,
+      "edge": false
+     },
+     {
+      "name": "fear_vix",
+      "desk": "Intermarket",
+      "reads": "Stock fear index (VIX) unusually high or low",
+      "now": 0.54,
+      "base": 0.539,
+      "design": {
+       "n": 4823,
+       "skill": -0.0221,
+       "strong_calls": 812,
+       "strong_hit": 0.457
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.0158,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.0028,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.96,
+      "edge": false
+     },
+     {
+      "name": "fear_ovx",
+      "desk": "Intermarket",
+      "reads": "Oil fear index (OVX) unusually high or low",
+      "now": 0.564,
+      "base": 0.539,
+      "design": {
+       "n": 1289,
+       "skill": -0.1105,
+       "strong_calls": 780,
+       "strong_hit": 0.581
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.0301,
+       "strong_calls": 851,
+       "strong_hit": 0.488
+      },
+      "recent": {
+       "n": 700,
+       "skill": 0.0082,
+       "strong_calls": 75,
+       "strong_hit": 0.827
+      },
+      "p": 0.924,
+      "edge": false
+     },
+     {
+      "name": "news_gpr",
+      "desk": "Geopolitics",
+      "reads": "Geopolitical risk news count (7-day) unusually high or low",
+      "now": 0.553,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": 0.0108,
+       "strong_calls": 630,
+       "strong_hit": 0.398
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.0157,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.0022,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.502,
+      "edge": false
+     },
+     {
+      "name": "news_gpr_acts",
+      "desk": "Geopolitics",
+      "reads": "Actual events vs threats in geopolitical news",
+      "now": 0.554,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": 0.0139,
+       "strong_calls": 293,
+       "strong_hit": 0.403
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.0109,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.0106,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.326,
+      "edge": false
+     },
+     {
+      "name": "news_oil_volume",
+      "desk": "News",
+      "reads": "Oil news volume (GDELT) unusually high or low",
+      "now": 0.49,
+      "base": 0.539,
+      "design": null,
+      "confirm": {
+       "n": 3287,
+       "skill": -0.0272,
+       "strong_calls": 806,
+       "strong_hit": 0.489
+      },
+      "recent": {
+       "n": 700,
+       "skill": 0.0042,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.784,
+      "edge": false
+     },
+     {
+      "name": "news_oil_tone",
+      "desk": "News",
+      "reads": "Oil news tone (GDELT) better or worse than normal",
+      "now": 0.492,
+      "base": 0.539,
+      "design": null,
+      "confirm": {
+       "n": 3287,
+       "skill": -0.0267,
+       "strong_calls": 1185,
+       "strong_hit": 0.501
+      },
+      "recent": {
+       "n": 700,
+       "skill": 0.0213,
+       "strong_calls": 143,
+       "strong_hit": 0.566
+      },
+      "p": 0.774,
+      "edge": false
+     },
+     {
+      "name": "cot_funds",
+      "desk": "Positioning",
+      "reads": "Hedge fund net position change over 4 weeks",
+      "now": 0.524,
+      "base": 0.539,
+      "design": {
+       "n": 1619,
+       "skill": -0.0535,
+       "strong_calls": 648,
+       "strong_hit": 0.549
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.0259,
+       "strong_calls": 36,
+       "strong_hit": 0.0
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.0038,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.982,
+      "edge": false
+     },
+     {
+      "name": "us_stocks",
+      "desk": "Fundamental",
+      "reads": "US crude stocks 1-year change unusually high or low",
+      "now": 0.491,
+      "base": 0.539,
+      "design": {
+       "n": 4861,
+       "skill": -0.0095,
+       "strong_calls": 1389,
+       "strong_hit": 0.565
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.0146,
+       "strong_calls": 752,
+       "strong_hit": 0.497
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.0064,
+       "strong_calls": 25,
+       "strong_hit": 0.28
+      },
+      "p": 0.75,
+      "edge": false
+     },
+     {
+      "name": "playbook_vote",
+      "desk": "Playbook",
+      "reads": "How many Playbook setups lean long minus short",
+      "now": 0.554,
+      "base": 0.539,
+      "design": {
+       "n": 5111,
+       "skill": -0.0478,
+       "strong_calls": 419,
+       "strong_hit": 0.348
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.0069,
+       "strong_calls": 53,
+       "strong_hit": 0.358
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 1.0,
+      "edge": false
+     },
+     {
+      "name": "desk",
+      "desk": "All desks",
+      "reads": "Skill-weighted mix of every forecaster, sharpened",
+      "now": 0.547,
+      "base": 0.539,
+      "design": {
+       "n": 4696,
+       "skill": -0.0015,
+       "strong_calls": 152,
+       "strong_hit": 0.296
+      },
+      "confirm": {
+       "n": 3474,
+       "skill": -0.1074,
+       "strong_calls": 709,
+       "strong_hit": 0.437
+      },
+      "recent": {
+       "n": 700,
+       "skill": -0.009,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.944,
+      "edge": false
+     }
+    ]
+   }
+  },
+  "pairs_tested": 544,
+  "pairs_with_edge": []
+ },
+ "intraday": {
+  "market": "WTI futures, hourly",
+  "as_of": "2026-12-03T15:00:00+04:00",
+  "split": "2025-02-27",
+  "recent_from": "2026-06-06",
+  "horizons": {
+   "1 hour": {
+    "h": 1,
+    "base_now": 0.501,
+    "forecasters": [
+     {
+      "name": "intra_last_1h",
+      "desk": "Day trading",
+      "reads": "Last hour up or down",
+      "now": 0.508,
+      "base": 0.501,
+      "design": {
+       "n": 11745,
+       "skill": -0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 10454,
+       "skill": 0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2943,
+       "skill": -0.0007,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.492,
+      "edge": false
+     },
+     {
+      "name": "intra_last_4h",
+      "desk": "Day trading",
+      "reads": "Last 4 hours up or down",
+      "now": 0.505,
+      "base": 0.501,
+      "design": {
+       "n": 11745,
+       "skill": 0.0001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 10454,
+       "skill": -0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2943,
+       "skill": -0.0003,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.654,
+      "edge": false
+     },
+     {
+      "name": "intra_last_24h",
+      "desk": "Day trading",
+      "reads": "Last 24 trading hours up or down",
+      "now": 0.505,
+      "base": 0.501,
+      "design": {
+       "n": 11745,
+       "skill": -0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 10454,
+       "skill": 0.0,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2943,
+       "skill": 0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.91,
+      "edge": false
+     },
+     {
+      "name": "intra_hour",
+      "desk": "Day trading",
+      "reads": "Hour of the day",
+      "now": 0.511,
+      "base": 0.501,
+      "design": {
+       "n": 11745,
+       "skill": -0.0024,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 10454,
+       "skill": 0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2943,
+       "skill": 0.0018,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.938,
+      "edge": false
+     },
+     {
+      "name": "intra_weekday",
+      "desk": "Day trading",
+      "reads": "Day of the week",
+      "now": 0.503,
+      "base": 0.501,
+      "design": {
+       "n": 11745,
+       "skill": -0.0005,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 10454,
+       "skill": -0.0008,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2943,
+       "skill": -0.001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.91,
+      "edge": false
+     },
+     {
+      "name": "intra_stretch",
+      "desk": "Day trading",
+      "reads": "Price stretched far from its 24-hour average",
+      "now": 0.512,
+      "base": 0.501,
+      "design": {
+       "n": 11745,
+       "skill": -0.0003,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 10454,
+       "skill": 0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2943,
+       "skill": 0.0001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.664,
+      "edge": false
+     }
+    ]
+   },
+   "4 hours": {
+    "h": 4,
+    "base_now": 0.51,
+    "forecasters": [
+     {
+      "name": "intra_last_1h",
+      "desk": "Day trading",
+      "reads": "Last hour up or down",
+      "now": 0.511,
+      "base": 0.51,
+      "design": {
+       "n": 11745,
+       "skill": -0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 10451,
+       "skill": -0.0001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2940,
+       "skill": 0.0001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.968,
+      "edge": false
+     },
+     {
+      "name": "intra_last_4h",
+      "desk": "Day trading",
+      "reads": "Last 4 hours up or down",
+      "now": 0.512,
+      "base": 0.51,
+      "design": {
+       "n": 11745,
+       "skill": -0.0005,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 10451,
+       "skill": -0.0003,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2940,
+       "skill": -0.0001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.856,
+      "edge": false
+     },
+     {
+      "name": "intra_last_24h",
+      "desk": "Day trading",
+      "reads": "Last 24 trading hours up or down",
+      "now": 0.516,
+      "base": 0.51,
+      "design": {
+       "n": 11745,
+       "skill": -0.0005,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 10451,
+       "skill": 0.0,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2940,
+       "skill": 0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.826,
+      "edge": false
+     },
+     {
+      "name": "intra_hour",
+      "desk": "Day trading",
+      "reads": "Hour of the day",
+      "now": 0.527,
+      "base": 0.51,
+      "design": {
+       "n": 11745,
+       "skill": -0.0028,
+       "strong_calls": 5,
+       "strong_hit": 0.4
+      },
+      "confirm": {
+       "n": 10451,
+       "skill": -0.0001,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2940,
+       "skill": 0.0012,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.942,
+      "edge": false
+     },
+     {
+      "name": "intra_weekday",
+      "desk": "Day trading",
+      "reads": "Day of the week",
+      "now": 0.531,
+      "base": 0.51,
+      "design": {
+       "n": 11745,
+       "skill": -0.0001,
+       "strong_calls": 4,
+       "strong_hit": 0.0
+      },
+      "confirm": {
+       "n": 10451,
+       "skill": -0.002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2940,
+       "skill": -0.0006,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.8,
+      "edge": false
+     },
+     {
+      "name": "intra_stretch",
+      "desk": "Day trading",
+      "reads": "Price stretched far from its 24-hour average",
+      "now": 0.519,
+      "base": 0.51,
+      "design": {
+       "n": 11745,
+       "skill": -0.0004,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "confirm": {
+       "n": 10451,
+       "skill": -0.0,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "recent": {
+       "n": 2940,
+       "skill": -0.0002,
+       "strong_calls": 0,
+       "strong_hit": null
+      },
+      "p": 0.606,
+      "edge": false
+     }
+    ]
+   }
+  }
+ },
+ "edges": [],
+ "live": [],
+ "checked": 1796435283.9921706
+}
