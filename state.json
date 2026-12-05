@@ -4,7 +4,7 @@
    "group": "Playbook",
    "name": "Carry and trend agree",
    "dir": 1,
-   "now": 94.81,
+   "now": 95.0,
    "stop": null,
    "exit_by": null,
    "rule": "Trade only when the curve (backwardation = buy, contango = sell) and the 1-3-12 month trend point the same way. Hold 4 weeks."
@@ -13,7 +13,7 @@
    "group": "Current-market setup (works since 2023, shorter proof)",
    "name": "Follow the hedge fund flow",
    "dir": -1,
-   "now": 94.81,
+   "now": 95.0,
    "stop": null,
    "exit_by": "2026-12-14",
    "rule": "If hedge funds added to their net bet on rising oil over the last 4 weekly CFTC reports, buy; if they cut it, sell. Hold 4 weeks."
@@ -73,5 +73,5 @@
   "2026-12-04T20:00:00+00:00": 83.25,
   "2026-12-04T21:00:00+00:00": 83.07
  },
- "intra_logged": "2026-12-05T01"
+ "intra_logged": "2026-12-05T09"
 }
